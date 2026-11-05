@@ -6,6 +6,7 @@ import RoleGuard from "./routes/RoleGuard";
 import RootRedirect from "./routes/RootRedirect";
 import { ROLES } from "./config/roles";
 import GuestGuard from "./routes/GuestGuard";
+import SystemScopeGuard from './routes/SystemScopeGuard';
 import ThemeManager from "./components/managers/ThemeManager";
 import { ConfirmProvider } from "./components/common/ConfirmProdiver";
 
@@ -42,6 +43,8 @@ const PaymentRefreshPage = lazy(() =>
   import("./pages/payments/PaymentRefreshPage").then((module) => ({ default: module.PaymentRefreshPage })),
 );
 const PrivacyNoticePage = lazy(() => import("./pages/privacy/PrivacyNoticePage"));
+const SupportPage = lazy(() => import('./pages/support/SupportPage'));
+const SupportDetailPage = lazy(() => import('./pages/support/SupportDetailPage'));
 
 function App() {
   return (
@@ -71,6 +74,10 @@ function App() {
 
         <Route element={<RoleGuard allowedRoles={[ROLES.SUPER_ADMIN]} />}>
           <Route path="/admin" element={<DashboardLayout />}>
+            <Route element={<SystemScopeGuard />}>
+              <Route path="help-feedback" element={<SupportPage />} />
+              <Route path="help-feedback/:id" element={<SupportDetailPage />} />
+            </Route>
             <Route path={`restaurants`} element={<RestaurantsPage />} />
             <Route path="restaurants/add" element={<RestaurantFormPage />} />
             <Route

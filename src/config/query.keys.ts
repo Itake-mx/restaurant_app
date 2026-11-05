@@ -1,8 +1,15 @@
 import type { StatisticsFilterDto } from "../service/statistics.service";
+import type { SupportFilters } from '../service/support.service';
 
 const scope = (id?: string) => id ?? "all";
 
 export const queryKeys = {
+  support: {
+    all: ['system-support'] as const,
+    lists: ['system-support', 'list'] as const,
+    list: (filters: SupportFilters) => ['system-support', 'list', filters] as const,
+    detail: (id?: string) => ['system-support', 'detail', id] as const,
+  },
   categories: {
     all: ["categories"] as const,
   },

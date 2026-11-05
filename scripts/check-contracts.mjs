@@ -652,3 +652,77 @@ useAppStore.getState().setActiveRestaurant({ id: 'other-restaurant', commissionV
 commissionMutations[0].onSuccess(savedCommission, { id: 'restaurant' });
 assert.equal(useAppStore.getState().activeRestaurant.commissionValue, '5');
 console.log('PASS: restaurant commissions validate percentage/fixed limits, send only scoped fields and refresh caches without altering debt or another restaurant');
+
+const supportModule = load('src/service/support.service.ts', { './api/axiosClient': axiosModule });
+const supportId = '10000000-0000-4000-8000-000000000001';
+const supportDetail = { id: supportId, status: 'resolved', managementVersion: 1, history: [{ comment: 'Reviewed' }] };
+const supportRequests = [];
+axiosClient.defaults.adapter = async config => {
+  supportRequests.push(config);
+  return { data: { data: config.url.endsWith('/status') ? supportDetail : config.url.endsWith(supportId) ? supportDetail : { items: [], page: 2, total: 0 } }, status: 200, statusText: 'OK', headers: {}, config };
+};
+const supportFilters = { source: 'courier_mobile', status: 'pending', search: 'SUP', page: 2, limit: 20 };
+await supportModule.supportService.list(supportFilters, signal);
+assert.equal(supportRequests[0].url, '/admin/support-requests');
+assert.equal(supportRequests[0].signal, signal);
+assert.deepEqual({ ...supportRequests[0].params }, supportFilters);
+assert.equal(await supportModule.supportService.detail(supportId, signal), supportDetail);
+assert.equal(supportRequests[1].signal, signal);
+await supportModule.supportService.update(supportId, { status: 'resolved', comment: ' Reviewed ', expectedVersion: 0, actorUserId: 'forged', restaurantId: 'foreign' });
+assert.equal(supportRequests[2].url, `/admin/support-requests/${supportId}/status`);
+assert.deepEqual(JSON.parse(supportRequests[2].data), { status: 'resolved', comment: 'Reviewed', expectedVersion: 0 });
+
+const supportRoles = load('src/config/roles.ts', { './routes': load('src/config/routes.ts') });
+for (const role of Object.values(supportRoles.ROLES)) {
+  for (const restaurant of [false, true]) {
+    assert.equal(supportRoles.getMenuForRole(role, restaurant).some(item => item.path === '/admin/help-feedback'), role === 'super_admin' && !restaurant);
+  }
+}
+let supportRole = 'super_admin';
+let supportRestaurant = null;
+const supportQueryOptions = [];
+let supportMutationOptions;
+const supportInvalidations = [];
+const { useSupport } = load('src/hooks/support/use.support.ts', {
+  '@tanstack/react-query': {
+    useQuery: options => { supportQueryOptions.push(options); return {}; },
+    useQueryClient: () => ({ setQueryData: (key, data) => queryClient.setQueryData(key, data), invalidateQueries: ({ queryKey }) => { supportInvalidations.push(queryKey); return Promise.resolve(); } }),
+    useMutation: options => { supportMutationOptions = options; return { mutateAsync: options.mutationFn, isPending: false }; },
+  },
+  'react-i18next': { useTranslation: () => ({ t: key => key }) },
+  '../../service/support.service': supportModule,
+  '../../config/query.keys': { queryKeys },
+  '../../config/roles': supportRoles,
+  '../../data/models/api/api.types': apiTypes,
+  '../../store/auth.store': { useAuthStore: selector => selector({ user: { role: { name: supportRole } } }) },
+  '../../store/app.store': { useAppStore: selector => selector({ activeRestaurant: supportRestaurant }) },
+  '../../store/toast.store': { useToastStore: selector => selector({ addToast: () => {} }) },
+  '../use.error.handler': { useErrorHandler: () => ({ handleError: () => {} }) },
+});
+for (const role of ['super_admin', 'restaurant_admin', 'restaurant_manager', 'driver', 'customer', undefined]) {
+  supportRole = role;
+  for (const restaurant of [null, { id: 'restaurant' }]) {
+    supportRestaurant = restaurant;
+    for (const detailId of [undefined, supportId]) {
+      supportQueryOptions.length = 0;
+      const hook = useSupport(supportFilters, detailId);
+      const allowed = role === 'super_admin' && !restaurant;
+      assert.equal(supportQueryOptions[0].enabled, allowed && !detailId);
+      assert.equal(supportQueryOptions[1].enabled, allowed && Boolean(detailId));
+      if (!allowed || !detailId) await assert.rejects(async () => hook.update.mutateAsync({ status: 'resolved', comment: 'Reviewed', expectedVersion: 0 }));
+    }
+  }
+}
+supportRole = 'super_admin';
+supportRestaurant = null;
+useSupport(supportFilters, supportId);
+supportMutationOptions.onSuccess(supportDetail);
+assert.equal(queryClient.getQueryData(queryKeys.support.detail(supportId)), supportDetail);
+assert.ok(supportInvalidations.some(key => JSON.stringify(key) === JSON.stringify(queryKeys.support.lists)));
+supportMutationOptions.onError(new apiTypes.AppError('Stale version', 409));
+assert.ok(supportInvalidations.some(key => JSON.stringify(key) === JSON.stringify(queryKeys.support.detail(supportId))));
+const systemScope = readFileSync('src/routes/SystemScopeGuard.tsx', 'utf8');
+assert.match(systemScope, /restaurant\s*\?\s*<Navigate/);
+const supportRoutes = readFileSync('src/App.tsx', 'utf8');
+assert.match(supportRoutes, /<Route element={<SystemScopeGuard\s*\/>}>[\s\S]*?path="help-feedback"[\s\S]*?path="help-feedback\/:id"[\s\S]*?<\/Route>/);
+console.log('PASS: system support preserves pagination/abort/version contracts, allowlists updates, gates menu/queries by system role and context, and refreshes detail on conflicts');
