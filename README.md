@@ -71,3 +71,24 @@ export default defineConfig([
   },
 ])
 ```
+
+## Itake web branding
+
+The official client SVGs and transparent dark-mode PNG are bundled in `public/branding`; no external image host
+is needed. `src/config/brand.ts` centralizes the display name (`VITE_APP_NAME`,
+default `Itake`) and asset paths. Set `VITE_APP_NAME=Itake` in the web build
+environment. The HTML entry point also carries Itake's favicon, app name and
+forest theme color, so the initial tab is branded before JavaScript starts.
+
+`src/index.css` defines the official forest `#0F3D2E`, lime `#7CB342`, white and
+pearl `#F4F5F0` palette. Dark mode uses lighter interactive greens with dark
+button labels to preserve contrast. Semantic success/warning/error colors and
+restaurant-specific logos are intentionally retained. Graphs consume the same
+theme tokens. Font stacks prefer Plus Jakarta Sans / Inter, with system
+fallbacks; the supplied identity package includes no font binaries.
+
+Deploy the service with `APP_NAME=Itake` too (remote environment variables are
+not updated by a local `.env`). Domain URLs, Firebase identifiers, SMTP sender
+address and other credentials are intentionally unchanged. The existing privacy
+PDF remains the approved original; replace it with an approved Itake version
+separately rather than changing legal copy as part of a visual refresh.

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useLogout } from '../../hooks/auth/use.logout';
 import ManageCategoriesSection from '../../pages/restaurants/components/ManageCategoriesSection';
 import ManageRestaurantSettingsSection from '../../pages/restaurants/components/ManageRestaurantSettingsSection';
+import BrandLogo from '../common/BrandLogo';
 
 interface SidebarProps {
   mobile?: boolean;
@@ -67,14 +68,13 @@ const Sidebar: React.FC<SidebarProps> = ({ mobile = false, onNavigate }) => {
             className="w-10 h-10 rounded-full object-cover shadow-lg border-2 border-background-card bg-surface-muted shrink-0"
           />
         ) : (
-          <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-primary/30 shadow-lg shrink-0">
-            {activeRestaurant ? activeRestaurant.name.charAt(0).toUpperCase() : 'A'}
-          </div>
+          activeRestaurant ? <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-primary-contrast font-bold text-xl shrink-0">{activeRestaurant.name.charAt(0).toUpperCase()}</div> :
+          <BrandLogo compact={isSidebarCollapsed && !mobile} className={isSidebarCollapsed && !mobile ? 'h-11 w-11 shrink-0' : 'h-16 w-32 shrink-0'} />
         )}
 
         {(!isSidebarCollapsed || mobile) && (
           <div className="ml-3 overflow-hidden">
-             <AnatomyText.Body className="text-sm font-bold truncate leading-tight text-text-main">
+              <AnatomyText.Body className={`${activeRestaurant ? 'text-sm' : 'text-[10px]'} font-bold leading-tight text-text-main`}>
                {getSidebarTitle()}
              </AnatomyText.Body>
              
@@ -97,7 +97,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobile = false, onNavigate }) => {
             className={`
               w-full flex items-center p-3 rounded-xl transition-all duration-200 group
               ${isActive(item.path) 
-                ? 'bg-primary text-white shadow-md shadow-primary/20' 
+                ? 'bg-primary text-primary-contrast shadow-md shadow-primary/20'
                 : 'text-text-muted hover:bg-background hover:text-text-main'}
               ${isSidebarCollapsed && !mobile ? 'justify-center' : ''}
             `}

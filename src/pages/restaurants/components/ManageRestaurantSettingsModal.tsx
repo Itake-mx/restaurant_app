@@ -188,7 +188,7 @@ const ManageRestaurantSettingsModal: React.FC<ManageRestaurantSettingsModalProps
              onClick={handleSubmit(onSubmit)} 
              disabled={isUpdatingOperational}
              // Change color if admin
-             className={isAdminMode ? "bg-primary hover:bg-primary-hover text-white border-transparent" : ""}
+             className={isAdminMode ? "bg-primary hover:bg-primary-hover text-primary-contrast border-transparent" : ""}
           >
             {isUpdatingOperational ? t('common.saving') : (
               <>

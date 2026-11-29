@@ -39,7 +39,7 @@ const AnatomyCheckbox: React.FC<AnatomyCheckboxProps> = ({
         >
           <Check 
             aria-hidden="true"
-            className={`w-3.5 h-3.5 text-white transition-transform duration-200 ${checked ? 'scale-100' : 'scale-0'}`} 
+            className={`w-3.5 h-3.5 text-primary-contrast transition-transform duration-200 ${checked ? 'scale-100' : 'scale-0'}`}
             strokeWidth={3}
           />
         </div>

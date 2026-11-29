@@ -726,3 +726,36 @@ assert.match(systemScope, /restaurant\s*\?\s*<Navigate/);
 const supportRoutes = readFileSync('src/App.tsx', 'utf8');
 assert.match(supportRoutes, /<Route element={<SystemScopeGuard\s*\/>}>[\s\S]*?path="help-feedback"[\s\S]*?path="help-feedback\/:id"[\s\S]*?<\/Route>/);
 console.log('PASS: system support preserves pagination/abort/version contracts, allowlists updates, gates menu/queries by system role and context, and refreshes detail on conflicts');
+
+const themeSource = readFileSync('src/index.css', 'utf8');
+const lightTheme = themeSource.split(':root.dark')[0];
+const darkTheme = themeSource.split(':root.dark')[1];
+const colorToken = (source, name) => source.match(new RegExp(`--color-${name}:\\s*(#[a-f0-9]{6})`, 'i'))?.[1].toLowerCase();
+const luminance = hex => {
+  const channels = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+};
+const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+assert.equal(colorToken(lightTheme, 'primary'), '#0f3d2e');
+assert.equal(colorToken(lightTheme, 'brand-lime'), '#7cb342');
+assert.equal(colorToken(lightTheme, 'background'), '#f4f5f0');
+for (const theme of [lightTheme, darkTheme]) {
+  assert.ok(contrast(colorToken(theme, 'primary'), colorToken(theme, 'primary-contrast')) >= 4.5);
+  assert.ok(contrast(colorToken(theme, 'primary'), colorToken(theme, 'background-card')) >= 4.5);
+  assert.ok(contrast(colorToken(theme, 'text-muted'), colorToken(theme, 'background')) >= 4.5);
+}
+for (const asset of ['itake-logo.svg', 'itake-icon.svg']) {
+  const svg = readFileSync(`public/branding/${asset}`, 'utf8');
+  assert.match(svg, /<svg/);
+  assert.match(svg, /Itake/);
+  assert.doesNotMatch(svg, /<script|<image|https?:\/\/(?!www\.w3\.org)/i);
+}
+assert.deepEqual(readFileSync('public/branding/itake-logo-dark.png').subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+assert.match(readFileSync('index.html', 'utf8'), /<title>Itake<\/title>/);
+assert.match(readFileSync('index.html', 'utf8'), /href="\/branding\/itake-icon.svg"/);
+for (const language of ['en', 'es']) {
+  const catalog = JSON.parse(readFileSync(`src/locales/${language}/translation.json`, 'utf8'));
+  assert.match(catalog.login.login_description, /{{appName}}/);
+  assert.doesNotMatch(catalog.login.login_description, /Baiyu|Morelos Flavours/);
+}
+console.log('PASS: Itake bundles official vector assets, removes old login branding, and preserves accessible primary/text contrast in light and dark themes');

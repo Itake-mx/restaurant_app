@@ -209,7 +209,7 @@
   },
   "login": {
     "login":"Iniciar sesión",
-    "login_description": "Morelos Flavours es una experiencia única en el corazón de Morelos",
+    "login_description": "Administra tu restaurante con {{appName}}.",
     "logout": "Cerrar sesión"
   },
   "dashboard": {

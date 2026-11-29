@@ -83,20 +83,20 @@ const DashboardLayout: React.FC = () => {
         <div className="sticky top-0 z-30 flex flex-col shadow-sm">
           
           {showImpersonationBanner && (
-            <div className="bg-sidebar text-text-main px-4 md:px-6 py-2 flex items-center justify-between border-b border-border">
+            <div className="bg-background-card text-text-main px-4 md:px-6 py-2 flex items-center justify-between border-b border-border">
               <div className="flex items-center gap-3">
                 <div className="p-1.5 bg-white/10 rounded-lg hidden sm:block">
                   <Building2 className="w-4 h-4 text-primary" />
                 </div>
                 <div>
                   <p className="text-[10px] text-text-muted font-medium uppercase tracking-wider">{t('dashboard.view_as_admin')}</p>
-                  <p className="text-sm font-bold text-white leading-none">{activeRestaurant?.name}</p>
+                  <p className="text-sm font-bold text-text-main leading-none">{activeRestaurant?.name}</p>
                 </div>
               </div>
 
               <button 
                 onClick={handleExitRestaurant}
-                className="text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-colors flex items-center text-white"
+                className="text-xs font-bold bg-primary/10 hover:bg-primary/20 px-3 py-1.5 rounded-lg transition-colors flex items-center text-primary"
               >
                 <ArrowLeft className="w-3 h-3 mr-2" />
                 <span className="hidden sm:inline">{t('dashboard.back_global')}</span>

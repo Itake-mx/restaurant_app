@@ -209,7 +209,7 @@
   },
   "login": {
     "login": "Login",
-    "login_description": "Morelos Flavours is a unique experience in the heart of Morelos",
+    "login_description": "Manage your restaurant with {{appName}}.",
     "logout": "Logouts"
   },
   "forms": {

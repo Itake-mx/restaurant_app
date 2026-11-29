@@ -175,7 +175,7 @@ const OrdersPage: React.FC<{ mode?: 'active' | 'history' }> = ({ mode = 'active'
                 className={`
                   px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2 whitespace-nowrap
                   ${activeTab === tab.id 
-                    ? 'bg-primary text-white shadow-md' 
+                    ? 'bg-primary text-primary-contrast shadow-md'
                     : 'text-text-muted hover:bg-surface-hover'}
                 `}
               >
@@ -183,7 +183,7 @@ const OrdersPage: React.FC<{ mode?: 'active' | 'history' }> = ({ mode = 'active'
                 <span className={`
                     px-2 py-0.5 rounded-full text-xs font-bold
                     ${activeTab === tab.id 
-                       ? 'bg-white/20 text-white' 
+                       ? 'bg-background-card/20 text-primary-contrast'
                        : 'bg-surface-hover text-text-muted'}
                 `}>
                   {counts[tab.id] || 0}

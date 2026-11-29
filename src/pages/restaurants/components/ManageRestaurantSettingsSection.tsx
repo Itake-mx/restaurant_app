@@ -58,7 +58,7 @@ const ManageRestaurantSettingsSection: React.FC<ManageRestaurantSettingsSectionP
             w-full flex items-center p-3 rounded-xl transition-colors
             ${canAccessAdminMode 
               ? "text-primary bg-primary/10 hover:bg-primary/20" 
-              : "text-text-muted hover:text-white hover:bg-primary"
+              : "text-text-muted hover:text-primary-contrast hover:bg-primary"
             }
             ${isSidebarCollapsed && !mobile ? "justify-center" : ""}
           `}

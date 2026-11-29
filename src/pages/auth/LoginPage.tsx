@@ -9,6 +9,8 @@ import LanguageSwitcher from '../../components/common/LanguageSwitcher';
 import ThemeToggle from '../../components/common/ThemeToggle';
 import { useTranslation } from 'react-i18next';
 import { useDeviceInfo } from '../../hooks/device/use.device';
+import BrandLogo from '../../components/common/BrandLogo';
+import { APP_NAME, BRAND_ASSETS } from '../../config/brand';
 
 
 const LoginPage: React.FC = () => {
@@ -45,11 +47,7 @@ const LoginPage: React.FC = () => {
     <div className="flex h-screen w-full font-sans overflow-hidden">
       <div className="w-full lg:w-1/2 flex flex-col justify-between items-center p-8 lg:p-16 overflow-y-auto">
         <div className="w-full flex justify-center pt-10">
-          <div className="h-12 w-12 rounded-full border-2  flex items-center justify-center">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className=" w-8 h-8">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-            </svg>
-          </div>
+          <BrandLogo className="h-24 w-52" />
         </div>
 
         <div className="w-full max-w-md flex flex-col items-center text-center space-y-6">
@@ -64,7 +62,7 @@ const LoginPage: React.FC = () => {
             </div>
             
             <AnatomyText.Subtitle className="max-w-xs mx-auto">
-              {t('login.login_description')}
+              {t('login.login_description', { appName: APP_NAME })}
             </AnatomyText.Subtitle>
           </div>
 
@@ -121,13 +119,13 @@ const LoginPage: React.FC = () => {
       </div>
 
       {/* RIGHT SIDE */}
-      <div className="hidden lg:block w-1/2 relative">
+      <div className="hidden lg:flex w-1/2 relative items-center justify-center bg-brand-forest p-16 overflow-hidden">
+        <div aria-hidden="true" className="absolute -bottom-48 -right-48 h-[38rem] w-[38rem] rounded-full border-[70px] border-brand-lime/20" />
         <img
-          src="https://images.unsplash.com/photo-1532550907401-a500c9a57435?ixlib=rb-4.0.3&auto=format&fit=crop&w=1950&q=80"
-          alt="Grilled Chicken Meal"
-          className="absolute inset-0 w-full h-full object-cover"
+          src={BRAND_ASSETS.logoDark}
+          alt={APP_NAME}
+          className="relative w-full max-w-xl object-contain"
         />
-        <div className="absolute inset-0 bg-black/5"></div>
       </div>
     </div>
   );

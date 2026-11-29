@@ -114,7 +114,7 @@ const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   {product.menuSections?.map((value) => (
                     <AnatomyTag
                       key={value.id}
-                      className="bg-primary/90 text-white border-none backdrop-blur-md"
+                      className="bg-primary/90 text-primary-contrast border-none backdrop-blur-md"
                     >
                       {value.name}
                     </AnatomyTag>

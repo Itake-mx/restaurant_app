@@ -8,24 +8,28 @@
 
 @theme {
   /* Brand: changing these values updates every Anatomy component. */
-  --color-primary: #ee8410;
-  --color-primary-hover: #d97308;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-forest: #0f3d2e;
+  --color-brand-lime: #7cb342;
+  --color-primary: #0f3d2e;
+  --color-primary-hover: #18513e;
   --color-primary-contrast: #ffffff;
-  --color-accent: #c26d10;
+  --color-accent: #527d29;
 
   /* Semantic surfaces. Components must consume these instead of palette colors. */
-  --color-background: #f8f9fb;
+  --color-background: #f4f5f0;
   --color-background-card: #ffffff;
   --color-background-sidebar: #ffffff;
-  --color-surface-muted: #f3f4f6;
-  --color-surface-hover: #f9fafb;
+  --color-surface-muted: #edf2e7;
+  --color-surface-hover: #f1f5ed;
   --color-input: #ffffff;
-  --color-border: #e5e7eb;
-  --color-border-strong: #d1d5db;
+  --color-border: #dfe5db;
+  --color-border-strong: #becbbb;
 
   /* Semantic text. */
-  --color-text-main: #111827;
-  --color-text-muted: #6b7280;
+  --color-text-main: #19362b;
+  --color-text-muted: #59685c;
   --color-text-subtle: #9ca3af;
 
   /* Feedback colors. */
@@ -47,24 +51,28 @@
    The rest of your app updates automatically!
 */
 :root.dark {
-  /* Dark Page BG (Deep Blue/Gray) */
-  --color-background: #0f172a; 
+  /* Lighter interactive green keeps text legible on forest surfaces. */
+  --color-primary: #9ac96c;
+  --color-primary-hover: #b1da89;
+  --color-primary-contrast: #0f3d2e;
+  --color-accent: #9ac96c;
+  --color-background: #0b1d16;
   
   /* Dark Card/Sidebar BG (Slightly lighter than page) */
-  --color-background-card: #1e293b; 
-  --color-background-sidebar: #1e293b;
-  --color-surface-muted: #172033;
-  --color-surface-hover: #263449;
-  --color-input: #1e293b;
+  --color-background-card: #132d23;
+  --color-background-sidebar: #132d23;
+  --color-surface-muted: #19392c;
+  --color-surface-hover: #214a38;
+  --color-input: #132d23;
 
   /* Dark Borders */
-  --color-border: #334155;
-  --color-border-strong: #475569;
+  --color-border: #305341;
+  --color-border-strong: #52735d;
 
   /* Dark Text (White) */
-  --color-text-main: #f8fafc;
-  --color-text-muted: #94a3b8;
-  --color-text-subtle: #64748b;
+  --color-text-main: #f4f5f0;
+  --color-text-muted: #b0c4b3;
+  --color-text-subtle: #91ab95;
 
   --color-success: #4ade80;
   --color-success-surface: #142b22;
@@ -84,6 +92,10 @@ body {
   min-width: 320px;
   min-height: 100vh;
   min-height: 100dvh;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-heading);
 }
 
 button:not(:disabled), [role="button"]:not([aria-disabled="true"]) {
