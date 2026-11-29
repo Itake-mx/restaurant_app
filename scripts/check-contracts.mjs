@@ -744,15 +744,19 @@ for (const theme of [lightTheme, darkTheme]) {
   assert.ok(contrast(colorToken(theme, 'primary'), colorToken(theme, 'background-card')) >= 4.5);
   assert.ok(contrast(colorToken(theme, 'text-muted'), colorToken(theme, 'background')) >= 4.5);
 }
-for (const asset of ['itake-logo.svg', 'itake-icon.svg']) {
+for (const asset of ['itake-logo-vector.svg', 'itake-logo-dark-vector.svg', 'itake-icon-vector.svg']) {
   const svg = readFileSync(`public/branding/${asset}`, 'utf8');
   assert.match(svg, /<svg/);
   assert.match(svg, /Itake/);
+  assert.match(svg, / C /);
+  assert.match(svg, /<rect[^>]+rx="215"/);
   assert.doesNotMatch(svg, /<script|<image|https?:\/\/(?!www\.w3\.org)/i);
 }
-assert.deepEqual(readFileSync('public/branding/itake-logo-dark.png').subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+const brandConfig = readFileSync('src/config/brand.ts', 'utf8');
+assert.doesNotMatch(brandConfig, /\.png/);
+assert.match(brandConfig, /itake-logo-dark-vector\.svg/);
 assert.match(readFileSync('index.html', 'utf8'), /<title>Itake<\/title>/);
-assert.match(readFileSync('index.html', 'utf8'), /href="\/branding\/itake-icon.svg"/);
+assert.match(readFileSync('index.html', 'utf8'), /href="\/branding\/itake-icon-vector.svg"/);
 for (const language of ['en', 'es']) {
   const catalog = JSON.parse(readFileSync(`src/locales/${language}/translation.json`, 'utf8'));
   assert.match(catalog.login.login_description, /{{appName}}/);
