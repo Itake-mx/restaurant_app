@@ -1034,3 +1034,104 @@ usersActor = { id: 'restaurant-admin', role: { id: 2, name: 'restaurant_admin' }
 const limitedUsersHook = usersHookModule.useUsers();
 assert.throws(() => limitedUsersHook.updateUserAsSuperAdmin({ id: 'target', data: { roleId: 1 } }), /Only super administrators/);
 console.log('PASS: super admin editing covers every account role with immutable IDs, nullable contact fields and password resets; ordinary team editing cannot reset passwords and global listings ignore stale restaurant selection');
+
+assert.equal(withoutRestaurant.field('users.assigne_role').props.allowedRoles, undefined);
+assert.deepEqual(Array.from(restaurantActor.field('users.assigne_role').props.allowedRoles), ['restaurant_admin', 'restaurant_manager']);
+const deletionRequests = [];
+let deletionStatus = 200;
+const deletionModule = load('src/service/account-deletion.service.ts', {}, {
+  fetch: async (url, options) => {
+    deletionRequests.push({ url, options });
+    return { ok: deletionStatus === 200, status: deletionStatus, json: async () => ({ data: { token: 'proof', expiresIn: 300, phone: '***1111', success: true } }) };
+  },
+});
+await deletionModule.accountDeletionService.requestCode('+525511111111', signal);
+await deletionModule.accountDeletionService.verify('+525511111111', 'Secret1!', '1234', signal);
+await deletionModule.accountDeletionService.confirm('proof', signal);
+for (const { url, options } of deletionRequests) {
+  assert.equal(options.credentials, 'omit');
+  assert.equal(options.cache, 'no-store');
+  assert.equal(options.referrerPolicy, 'no-referrer');
+  assert.equal(options.signal, signal);
+  assert.equal(options.headers.Authorization, undefined);
+  assert.doesNotMatch(url, /5511111111|Secret|proof/);
+}
+assert.deepEqual(JSON.parse(deletionRequests[0].options.body), { phone: '+525511111111', profile: 'customer' });
+assert.deepEqual(JSON.parse(deletionRequests[1].options.body), { phone: '+525511111111', password: 'Secret1!', code: '1234' });
+assert.deepEqual(JSON.parse(deletionRequests[2].options.body), { token: 'proof', confirmation: true });
+deletionStatus = 401;
+await assert.rejects(deletionModule.accountDeletionService.confirm('invalid'), error => error.status === 401);
+
+function deletionWizard() {
+  const state = [];
+  let cursor = 0;
+  let tree;
+  const calls = [];
+  const react = {
+    useState: initial => {
+      const index = cursor++;
+      if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
+      return [state[index], value => { state[index] = typeof value === 'function' ? value(state[index]) : value; }];
+    },
+    useEffect: () => {}, useRef: value => ({ current: value }),
+  };
+  const service = {
+    requestCode: async () => { calls.push('code'); },
+    verify: async () => { calls.push('verify'); return { token: 'verified-proof', expiresIn: 300, phone: '***1111' }; },
+    confirm: async token => { calls.push(token); return { success: true }; },
+  };
+  const deps = {
+    react,
+    'react-i18next': { useTranslation: () => ({ t: key => key }) },
+    '../../config/brand': { APP_NAME: 'Itake', BRAND_ASSETS: { logo: '/logo.svg' } },
+    '../../service/account-deletion.service': { ...deletionModule, accountDeletionService: service },
+    '../../components/common/ConfirmModal': { default: 'ConfirmModal', __esModule: true },
+  };
+  for (const name of ['AnatomyButton', 'AnatomyTextField', 'AnatomyTextFieldPassword']) deps[`../../components/anatomy/${name}`] = { default: name, __esModule: true };
+  const Component = load('src/pages/account/DeleteAccountPage.tsx', deps, { AbortController, DOMException }).default;
+  function nodes(value) {
+    if (!value || typeof value !== 'object') return [];
+    if (Array.isArray(value)) return value.flatMap(nodes);
+    return [value, ...nodes(value.props?.children)];
+  }
+  const render = () => { cursor = 0; tree = Component(); };
+  const find = predicate => nodes(tree).find(predicate);
+  const change = (label, value) => { find(node => node.props?.label === label).props.onChange({ target: { value } }); render(); };
+  const submit = async () => { find(node => node.type === 'form').props.onSubmit({ preventDefault() {} }); await new Promise(resolve => setImmediate(resolve)); render(); };
+  render();
+  return { render, find, change, submit, calls };
+}
+const wizard = deletionWizard();
+assert.equal(wizard.calls.length, 0);
+await wizard.submit();
+assert.equal(wizard.calls.length, 0);
+wizard.change('delete_account.phone', '5511111111');
+wizard.change('forms.password', 'Secret1!');
+await wizard.submit();
+assert.deepEqual(wizard.calls, ['code']);
+wizard.change('delete_account.code', '12');
+await wizard.submit();
+assert.deepEqual(wizard.calls, ['code']);
+wizard.change('delete_account.code', '1234');
+await wizard.submit();
+assert.deepEqual(wizard.calls, ['code', 'verify']);
+let modal = wizard.find(node => node.type === 'ConfirmModal');
+modal.props.onConfirm();
+await new Promise(resolve => setImmediate(resolve));
+assert.equal(wizard.calls.length, 2);
+let removeButton = wizard.find(node => node.type === 'AnatomyButton' && node.props?.variant === 'danger');
+assert.equal(removeButton.props.disabled, true);
+wizard.find(node => node.type === 'input' && node.props.type === 'checkbox').props.onChange({ target: { checked: true } });
+wizard.render();
+removeButton = wizard.find(node => node.type === 'AnatomyButton' && node.props?.variant === 'danger');
+removeButton.props.onClick();
+wizard.render();
+modal = wizard.find(node => node.type === 'ConfirmModal');
+assert.equal(modal.props.isOpen, true);
+assert.equal(wizard.calls.length, 2);
+modal.props.onConfirm();
+await new Promise(resolve => setImmediate(resolve));
+wizard.render();
+assert.deepEqual(wizard.calls, ['code', 'verify', 'verified-proof']);
+assert.ok(wizard.find(node => node.props?.role === 'status'));
+console.log('PASS: super admin creation allows every role; public deletion isolates session credentials and requires valid identity, OTP, acknowledgement and a final modal before deletion');

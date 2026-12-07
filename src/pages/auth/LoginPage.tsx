@@ -115,6 +115,7 @@ const LoginPage: React.FC = () => {
           <AnatomyText.Link className="text-text-muted font-normal hover:text-text-main hover:no-underline">
             {t('common.need_help')} 
           </AnatomyText.Link>
+          <a href="/delete-account" className="mt-3 block text-sm text-text-muted underline">{t('delete_account.title')}</a>
         </div>
       </div>
 

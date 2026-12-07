@@ -301,7 +301,7 @@ const hasLoadedData = useRef(false);
                     error={fieldErrors.roleId}
                     showAllOption={false}
                     valueMode="id"
-                    allowedRoles={isGlobalEdit ? undefined : [ROLES.ADMIN, ROLES.MANAGER]}
+                    allowedRoles={canChooseRestaurant ? undefined : [ROLES.ADMIN, ROLES.MANAGER]}
                     required
                  />
               </div>

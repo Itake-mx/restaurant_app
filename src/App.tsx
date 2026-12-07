@@ -43,6 +43,7 @@ const PaymentRefreshPage = lazy(() =>
   import("./pages/payments/PaymentRefreshPage").then((module) => ({ default: module.PaymentRefreshPage })),
 );
 const PrivacyNoticePage = lazy(() => import("./pages/privacy/PrivacyNoticePage"));
+const DeleteAccountPage = lazy(() => import('./pages/account/DeleteAccountPage'));
 const SupportPage = lazy(() => import('./pages/support/SupportPage'));
 const SupportDetailPage = lazy(() => import('./pages/support/SupportDetailPage'));
 
@@ -65,6 +66,7 @@ function App() {
           element={<PaymentRefreshPage />}
         />
         <Route path="/aviso-de-privacidad" element={<PrivacyNoticePage />} />
+        <Route path="/delete-account" element={<DeleteAccountPage />} />
         <Route path="/" element={<RootRedirect />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
