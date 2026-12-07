@@ -7,7 +7,7 @@ export const roleService = {
   
   async getAll(): Promise<Role[]> {
     const response = await axiosClient.get<unknown, ApiResponse<Role[]>>('/roles');
-    return response.data.filter((value) => value.name != 'super_admin' && value.name != 'client' && value.name != 'driver');
+    return response.data;
   }
 
 };

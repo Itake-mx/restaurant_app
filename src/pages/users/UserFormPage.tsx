@@ -29,7 +29,8 @@ import { isSuperAdmin } from "../../data/models/user/utils/user.utils";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "../../store/app.store";
 import { formatMxPhone, stripMxPrefix } from "../../utils/format.phone.utils";
-import { hasMinimumDigits, isBlank, isStrongPassword } from "../../utils/validation.utils";
+import { hasMinimumDigits, isBlank, isStrongPassword, isValidEmail } from "../../utils/validation.utils";
+import { ROLES } from '../../config/roles';
 
 
 
@@ -38,7 +39,7 @@ const UserFormPage: React.FC = () => {
   const {goBack} = useAppNavigation();
   const { id } = useParams<{ id: string }>();
   const isEditMode = Boolean(id);
-  const { createUser, updateUser, getUserById, isCreating, isUpdating, isLoading: isLoadingUser } = useUsers();
+  const { createUser, updateUser, updateUserAsSuperAdmin, getUserById, isCreating, isUpdating, isLoading: isLoadingUser } = useUsers();
   const { restaurants, isLoading: loadingRestaurants } = useRestaurants();
   const { uploadFile, isUploading } = useImagesUpload();
   const addToast = useToastStore((state) => state.addToast);
@@ -52,8 +53,11 @@ const UserFormPage: React.FC = () => {
   const [status, setStatus] = useState<string>("active");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageVersion, setImageVersion] = useState(0);
   const currentUser = useAuthStore(state => state.user);
   const canChooseRestaurant = isSuperAdmin(currentUser);
+  const isGlobalEdit = isEditMode && canChooseRestaurant;
+  const canSetPassword = !isEditMode || canChooseRestaurant;
   const { activeRestaurant } = useAppStore((state) => state);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>(
      canChooseRestaurant ? '' : currentUser?.restaurantId || currentUser?.restaurant?.id || activeRestaurant?.id || ''
@@ -74,9 +78,9 @@ const hasLoadedData = useRef(false);
         try {
           const user = await getUserById(id);
           if (user) {
-            setFirstName(user.firstName);
-            setLastName(user.lastName);
-            setUsername(user.username);
+            setFirstName(user.firstName || '');
+            setLastName(user.lastName || '');
+            setUsername(user.username || '');
             setEmail(user.email || "");
             setPhone(stripMxPrefix(user.phone));
             setRoleId(user.role?.id);
@@ -99,12 +103,14 @@ const hasLoadedData = useRef(false);
   const handleSave = async () => {
     const nextErrors: Record<string, string> = {};
     if (isBlank(firstName)) nextErrors.firstName = t('forms.required');
-    if (isBlank(lastName)) nextErrors.lastName = t('forms.required');
-    if (isBlank(username)) nextErrors.username = t('forms.required');
+    if (!isGlobalEdit && isBlank(lastName)) nextErrors.lastName = t('forms.required');
+    if (!isGlobalEdit && isBlank(username)) nextErrors.username = t('forms.required');
+    if (username.trim() && username.trim().length < 4) nextErrors.username = t('users.validation_username');
+    if (email.trim() && !isValidEmail(email)) nextErrors.email = t('forms.invalid_email');
     if (isBlank(phone)) nextErrors.phone = t('forms.required');
     if (roleId === undefined || Number.isNaN(roleId)) nextErrors.roleId = t('users.validation_role');
     if (phone && !hasMinimumDigits(phone, 10)) nextErrors.phone = t('users.validation_phone');
-    if ((!isEditMode || password.length > 0) && !isStrongPassword(password)) {
+    if (canSetPassword && (!isEditMode || password.length > 0) && !isStrongPassword(password)) {
       nextErrors.password = t('users.validation_password');
     }
 
@@ -149,10 +155,14 @@ const hasLoadedData = useRef(false);
           restaurantId: restaurantId || null,
         };
         
-        if (password) {
+        if (password && canSetPassword) {
             updatePayload.password = password; 
         }
-        await updateUser({id, data: updatePayload});
+        if (isGlobalEdit) {
+          await updateUserAsSuperAdmin({ id, data: { ...updatePayload, firstName: firstName.trim(), lastName: lastName.trim() || null, username: username.trim() || null, email: email.trim() || null, profileImageUrl: finalImageUrl || null } });
+        } else {
+          await updateUser({id, data: updatePayload});
+        }
       } else {
         const createPayload: CreateUserDto = {
           firstName,
@@ -222,7 +232,7 @@ const hasLoadedData = useRef(false);
                   if (e.target.value.trim()) setFieldErrors((errors) => ({ ...errors, lastName: '' }));
                 }}
                 error={fieldErrors.lastName}
-                required
+                required={!isGlobalEdit}
               />
 
               <AnatomyTextField
@@ -235,7 +245,7 @@ const hasLoadedData = useRef(false);
                 }}
                 error={fieldErrors.username}
                 icon={<AtSign className="w-4 h-4 text-text-muted" />}
-                required
+                required={!isGlobalEdit}
               />
 
               <AnatomyTextField
@@ -265,6 +275,7 @@ const hasLoadedData = useRef(false);
                   placeholder="juan@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  error={fieldErrors.email}
                 />
               </div>
             </div>
@@ -276,6 +287,7 @@ const hasLoadedData = useRef(false);
               <AnatomyText.H3 className="mb-0">{t('users.role_and_security')}</AnatomyText.H3>
             </div>
 
+            {isGlobalEdit && <AnatomyTextField label={t('users.user_id')} value={id} readOnly disabled />}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                  <AnatomyRolesSelect
@@ -289,6 +301,7 @@ const hasLoadedData = useRef(false);
                     error={fieldErrors.roleId}
                     showAllOption={false}
                     valueMode="id"
+                    allowedRoles={isGlobalEdit ? undefined : [ROLES.ADMIN, ROLES.MANAGER]}
                     required
                  />
               </div>
@@ -308,7 +321,7 @@ const hasLoadedData = useRef(false);
                   </AnatomySelect>
               </div>}
 
-              <div className="md:col-span-2">
+              {canSetPassword && <div className="md:col-span-2">
                 <div className="flex items-center gap-2 mb-2">
                   <Lock className="w-4 h-4 text-text-muted" />
                   <AnatomyText.Label className="mb-0">
@@ -325,8 +338,9 @@ const hasLoadedData = useRef(false);
                   error={fieldErrors.password}
                   helperText={isEditMode ? t('forms.password_description') : undefined}
                   required={!isEditMode} 
+                  maxLength={isGlobalEdit ? 72 : undefined}
                 />
-              </div>
+              </div>}
             </div>
           </div>
 
@@ -354,6 +368,7 @@ const hasLoadedData = useRef(false);
 
         <div className="space-y-6">
           <ImageUploadInput
+             key={`${imageVersion}:${imagePreview || 'empty-image'}`}
              onFileSelect={(file) => {
                 setImageFile(file);
                 setIsImageUploaded(false);
@@ -361,6 +376,7 @@ const hasLoadedData = useRef(false);
              initialPreview={imagePreview}
              disabled={isLoading}
           />
+          {isGlobalEdit && <AnatomyButton variant="secondary" disabled={isLoading} onClick={() => { setImageFile(null); setImagePreview(null); setIsImageUploaded(false); setImageVersion(version => version + 1); }}>{t('users.remove_image')}</AnatomyButton>}
         </div>
         
       </fieldset>

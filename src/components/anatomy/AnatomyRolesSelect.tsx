@@ -10,6 +10,7 @@ interface AnatomyRolesSelectProps extends React.SelectHTMLAttributes<HTMLSelectE
   valueMode?: 'id' | 'name';
   error?: string;
   helperText?: string;
+  allowedRoles?: string[];
 }
 
 const AnatomyRolesSelect: React.FC<AnatomyRolesSelectProps> = ({ 
@@ -18,6 +19,7 @@ const AnatomyRolesSelect: React.FC<AnatomyRolesSelectProps> = ({
   valueMode = 'name',
   className = '',
   disabled,
+  allowedRoles,
   ...props 
 }) => {
   const {t} = useTranslation();
@@ -40,7 +42,7 @@ const AnatomyRolesSelect: React.FC<AnatomyRolesSelectProps> = ({
       {showAllOption && <option value="All">{t('roles.all')}</option>}
       {!showAllOption && <option value="select">{t('roles.select_role')}</option>}
 
-      {roles?.map((role) => (
+      {roles?.filter(role => !allowedRoles || allowedRoles.includes(role.name)).map((role) => (
         <option 
           key={role.id} 
           value={valueMode === 'id' ? role.id : role.name}

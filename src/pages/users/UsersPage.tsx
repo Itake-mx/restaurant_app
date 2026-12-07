@@ -32,7 +32,7 @@ const UsersPage: React.FC = () => {
     const matchesSearch =
       fullName.includes(searchQuery.toLowerCase()) ||
       user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      user.username.toLowerCase().includes(searchQuery.toLowerCase());
+      (user.username || '').toLowerCase().includes(searchQuery.toLowerCase());
 
     const roleName = user.role?.name?.toLowerCase() || "";
     const matchesRole =
@@ -50,7 +50,7 @@ const UsersPage: React.FC = () => {
     isSuperAdmin(currentUser) || isRestaurantAdmin(currentUser);
   const canEditUser = (target: User) =>
     isSuperAdmin(currentUser)
-      ? target.role.name === ROLES.ADMIN || target.role.name === ROLES.MANAGER
+      ? true
       : isRestaurantAdmin(currentUser) && target.role.name === ROLES.MANAGER;
 
   return (

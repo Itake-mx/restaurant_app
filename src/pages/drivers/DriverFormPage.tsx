@@ -20,6 +20,8 @@ import { useAppNavigation } from "../../hooks/navigation/use.app.navigation";
 import { useToastStore } from "../../store/toast.store";
 import type { CreateDriverDto } from "../../service/drivers.service";
 import { useAppStore } from "../../store/app.store";
+import { useAuthStore } from "../../store/auth.store";
+import { isSuperAdmin } from "../../data/models/user/utils/user.utils";
 import { formatMxPhone, stripMxPrefix } from "../../utils/format.phone.utils";
 import { hasMinimumDigits, isBlank, isStrongPassword, isValidEmail } from "../../utils/validation.utils";
 
@@ -28,6 +30,8 @@ const DriverFormPage: React.FC = () => {
   const { goBack } = useAppNavigation();
   const { id } = useParams<{ id: string }>();
   const isEditMode = Boolean(id);
+  const currentUser = useAuthStore(state => state.user);
+  const canSetPassword = !isEditMode || isSuperAdmin(currentUser);
 
   const { 
     createDriver, 
@@ -94,7 +98,7 @@ const DriverFormPage: React.FC = () => {
     if (isBlank(email)) nextErrors.email = t('forms.required');
     else if (!isValidEmail(email)) nextErrors.email = t('forms.invalid_email');
     if (phone && !hasMinimumDigits(phone, 10)) nextErrors.phone = t('users.validation_phone');
-    if ((!isEditMode || password.length > 0) && !isStrongPassword(password)) {
+    if (canSetPassword && (!isEditMode || password.length > 0) && !isStrongPassword(password)) {
       nextErrors.password = t('users.validation_password');
     }
 
@@ -129,7 +133,7 @@ const DriverFormPage: React.FC = () => {
         phone: formatMxPhone(phone),
         profileImageUrl: finalImageUrl,
         restaurantId: selectedRestaurantId,
-        ...(password ? { password } : {}),
+        ...(password && canSetPassword ? { password } : {}),
       };
 
       if (isEditMode && id) {
@@ -217,7 +221,7 @@ const DriverFormPage: React.FC = () => {
               />
           </div>
 
-          <div className="bg-background-card p-6 rounded-3xl shadow-sm border border-border space-y-6">
+          {canSetPassword && <div className="bg-background-card p-6 rounded-3xl shadow-sm border border-border space-y-6">
             <div className="flex items-center gap-2 mb-2">
               <Shield className="w-5 h-5 text-text-muted" />
               <AnatomyText.H3 className="mb-0">{t('users.role_and_security')}</AnatomyText.H3>
@@ -241,7 +245,8 @@ const DriverFormPage: React.FC = () => {
                 />
               </div>
             </div>
-          </div>
+          </div>}
+
         </div>
 
         {/* Right Column: Image Upload */}

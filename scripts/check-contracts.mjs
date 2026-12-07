@@ -773,6 +773,8 @@ function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'htt
   let tree;
   const created = [];
   const updated = [];
+  const userEdits = [];
+  const ordinaryUserEdits = [];
   const uploaded = [];
   const toasts = [];
   let navigated = false;
@@ -792,7 +794,7 @@ function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'htt
     'react-router-dom': { useParams: () => params },
     'react-i18next': { useTranslation: () => ({ t: key => key }) },
     '../../hooks/navigation/use.app.navigation': { useAppNavigation: () => ({ goBack: () => { navigated = true; } }) },
-    '../../hooks/users/use.users': { useUsers: () => ({ users: [], createUser: async data => created.push(data) }) },
+    '../../hooks/users/use.users': { useUsers: () => ({ users: [], createUser: async data => created.push(data), updateUserAsSuperAdmin: async data => userEdits.push(data), updateUser: async data => ordinaryUserEdits.push(data) }) },
     '../../hooks/restaurants/use.restaurant': { useRestaurants: () => ({ restaurants: [], createRestaurant: async data => created.push(data), updateRestaurant: async data => updated.push(data) }) },
     '../../hooks/images/use.images.upload': { FILES_PATHS: imagePaths, useImagesUpload: () => ({ uploadFile: async (file, path) => { uploaded.push({ file, path }); return uploadUrl; } }) },
     '../../store/toast.store': { useToastStore: selector => selector({ addToast: (...args) => toasts.push(args) }) },
@@ -803,7 +805,7 @@ function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'htt
     '../../utils/format.phone.utils': load('src/utils/format.phone.utils.ts'),
     '../../data/models/restaurant/restaurant': load('src/data/models/restaurant/restaurant.ts'),
     '../../config/preparation-time.config': load('src/config/preparation-time.config.ts'),
-    '../../config/roles': { ROLES: { ADMIN: 'restaurant_admin' } },
+    '../../config/roles': { ROLES: { ADMIN: 'restaurant_admin', MANAGER: 'restaurant_manager', SUPER_ADMIN: 'super_admin' } },
     '../../components/common/ImageUploadInput': { ImageUploadInput: 'ImageUploadInput' },
   };
   for (const component of ['AnatomyButton', 'AnatomyRolesSelect', 'AnatomySelect', 'AnatomyTextField', 'AnatomyTextFieldPassword']) {
@@ -821,12 +823,12 @@ function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'htt
   const field = label => nodes(tree).find(node => node.props?.label === label);
   const change = (label, value) => { field(label).props.onChange({ target: { value } }); render(); };
   render();
-  return { render, nodes: () => nodes(tree), field, change, created, updated, uploaded, toasts, get navigated() { return navigated; }, save: () => nodes(tree).find(node => node.type === 'AnatomyButton').props.onClick() };
+  return { render, nodes: () => nodes(tree), field, change, created, updated, userEdits, ordinaryUserEdits, uploaded, toasts, get navigated() { return navigated; }, save: () => nodes(tree.props.headerActions).find(node => node.type === 'AnatomyButton').props.onClick() };
 }
 const superActor = { role: { name: 'super_admin' } };
 function fillUser(form) {
   for (const [label, value] of Object.entries({ 'users.first_name': 'Juan', 'users.last_name': 'Perez', 'forms.username': 'juan.perez', 'users.phone_number': '5512345678', 'users.assigne_role': '2' })) form.change(label, value);
-  form.nodes().find(node => node.type === 'AnatomyTextFieldPassword').props.onChange({ target: { value: 'StrongPass1!' } });
+  form.nodes().find(node => node.type === 'AnatomyTextFieldPassword')?.props.onChange({ target: { value: 'StrongPass1!' } });
   form.render();
 }
 const userFormPath = 'src/pages/users/UserFormPage.tsx';
@@ -966,3 +968,69 @@ const statisticsSource = readFileSync('src/pages/statistics/StatisticsPage.tsx',
 assert.doesNotMatch(statisticsSource, /generate_payment_link|handlePaymentLink|paymentLink\.url/);
 assert.match(statisticsSource, /<ContactAdministratorButton/);
 console.log('PASS: manual deposit requests allowlist payloads, confirmation cannot forge amounts/balances, Stripe flags use their dedicated route, admin buttons are role-scoped, and the debt card offers administrator contact');
+
+const superEditor = onboardingForm(userFormPath, { actor: superActor, params: { id: 'target-user' } });
+fillUser(superEditor);
+superEditor.change('users.last_name', '');
+superEditor.change('forms.username', '');
+superEditor.change('users.assigne_role', '1');
+assert.equal(superEditor.field('users.user_id').props.value, 'target-user');
+assert.equal(superEditor.field('users.user_id').props.readOnly, true);
+assert.equal(superEditor.field('users.user_id').props.disabled, true);
+assert.equal(superEditor.field('users.assigne_role').props.allowedRoles, undefined);
+await superEditor.save();
+assert.equal(superEditor.userEdits.length, 1);
+assert.equal(superEditor.userEdits[0].id, 'target-user');
+assert.equal(superEditor.userEdits[0].data.password, 'StrongPass1!');
+assert.equal(superEditor.userEdits[0].data.username, null);
+assert.equal(superEditor.userEdits[0].data.lastName, null);
+assert.equal(superEditor.userEdits[0].data.restaurantId, null);
+assert.equal(superEditor.userEdits[0].data.id, undefined);
+const limitedEditor = onboardingForm(userFormPath, { actor: { id: 'restaurant-admin', role: { name: 'restaurant_admin' }, restaurantId: 'session-restaurant' }, params: { id: 'manager-user' } });
+fillUser(limitedEditor);
+assert.equal(limitedEditor.nodes().some(node => node.type === 'AnatomyTextFieldPassword'), false);
+assert.equal(limitedEditor.field('users.user_id'), undefined);
+await limitedEditor.save();
+assert.equal(limitedEditor.userEdits.length, 0);
+assert.equal(limitedEditor.ordinaryUserEdits[0].data.password, undefined);
+const adminUserModule = load('src/service/user.service.ts', { './api/axiosClient': axiosModule });
+await adminUserModule.userService.updateAsSuperAdmin('target/user', { firstName: 'Updated', password: 'NewPassword1!', username: null, id: 'forged-id', currentRefreshToken: 'forged-token' });
+assert.equal(depositRequests.at(-1).url, '/users/target%2Fuser/admin');
+assert.deepEqual(JSON.parse(depositRequests.at(-1).data), { firstName: 'Updated', password: 'NewPassword1!', username: null });
+
+let usersActor = { id: 'super', role: { id: 1, name: 'super_admin' } };
+const userMutations = [];
+const userQueries = [];
+const userInvalidations = [];
+const logoutUser = [];
+const updatedSessionUsers = [];
+const mockAuth = selector => selector({ user: usersActor });
+mockAuth.getState = () => ({ user: usersActor, logout: () => logoutUser.push(true) });
+mockAuth.setState = state => updatedSessionUsers.push(state.user);
+const usersHookModule = load('src/hooks/users/use.users.ts', {
+  '@tanstack/react-query': {
+    useQuery: options => { userQueries.push(options); return {}; },
+    useQueryClient: () => ({ getQueryData: () => undefined, invalidateQueries: ({ queryKey }) => { userInvalidations.push(queryKey); return Promise.resolve(); } }),
+    useMutation: options => { userMutations.push(options); return { mutateAsync: options.mutationFn, isPending: false }; },
+  },
+  '../use.error.handler': { useErrorHandler: () => ({ handleError: () => {} }) },
+  '../../store/toast.store': { useToastStore: selector => selector({ addToast: () => {} }) },
+  '../../service/user.service': adminUserModule,
+  '../../store/auth.store': { useAuthStore: mockAuth },
+  '../../store/app.store': { useAppStore: selector => selector({ activeRestaurant: { id: 'stale-selection' } }) },
+  '../../config/query.keys': { queryKeys },
+  '../../data/models/user/utils/user.utils': load('src/data/models/user/utils/user.utils.ts'),
+});
+usersHookModule.useUsers();
+assert.deepEqual([...userQueries.at(-1).queryKey], ['users', 'all']);
+await userQueries.at(-1).queryFn();
+assert.equal(depositRequests.at(-1).url, '/users');
+userMutations.at(-1).onSuccess({ id: 'super', role: { id: 1, name: 'super_admin' }, status: 'active', phone: usersActor.phone }, { data: {} });
+assert.equal(updatedSessionUsers.length, 1);
+userMutations.at(-1).onSuccess({ id: 'super', role: { id: 1, name: 'super_admin' }, status: 'active', phone: usersActor.phone }, { data: { password: 'NewPassword1!' } });
+assert.equal(logoutUser.length, 1);
+assert.ok(userInvalidations.some(key => JSON.stringify(key) === JSON.stringify(queryKeys.drivers.all)));
+usersActor = { id: 'restaurant-admin', role: { id: 2, name: 'restaurant_admin' } };
+const limitedUsersHook = usersHookModule.useUsers();
+assert.throws(() => limitedUsersHook.updateUserAsSuperAdmin({ id: 'target', data: { roleId: 1 } }), /Only super administrators/);
+console.log('PASS: super admin editing covers every account role with immutable IDs, nullable contact fields and password resets; ordinary team editing cannot reset passwords and global listings ignore stale restaurant selection');

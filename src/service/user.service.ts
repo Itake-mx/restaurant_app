@@ -20,8 +20,26 @@ export interface UpdateUserDto extends Partial<CreateUserDto> {
   status?: string;
 }
 
+export interface AdminUpdateUserDto {
+  firstName?: string;
+  lastName?: string | null;
+  username?: string | null;
+  email?: string | null;
+  phone?: string;
+  password?: string;
+  roleId?: number;
+  status?: string;
+  profileImageUrl?: string | null;
+  restaurantId?: string | null;
+}
+
 
 export const userService = {
+  async updateAsSuperAdmin(id: string, data: AdminUpdateUserDto): Promise<User> {
+    const { firstName, lastName, username, email, phone, password, roleId, status, profileImageUrl, restaurantId } = data;
+    const response = await axiosClient.patch<unknown, ApiResponse<User>>(`/users/${encodeURIComponent(id)}/admin`, { firstName, lastName, username, email, phone, password, roleId, status, profileImageUrl, restaurantId });
+    return response.data;
+  },
   
   async getAll(): Promise<User[]> {
     const response = await axiosClient.get<unknown, ApiResponse<User[]>>('/users');

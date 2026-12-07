@@ -1,11 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useErrorHandler } from '../use.error.handler';
 import { useToastStore } from '../../store/toast.store';
-import { userService, type CreateUserDto, type UpdateUserDto } from '../../service/user.service';
+import { userService, type CreateUserDto, type UpdateUserDto, type AdminUpdateUserDto } from '../../service/user.service';
 import { useAuthStore } from '../../store/auth.store';
 import type { User } from '../../data/models/user/user';
 import { useAppStore } from '../../store/app.store';
 import { queryKeys } from '../../config/query.keys';
+import { isSuperAdmin } from '../../data/models/user/utils/user.utils';
 
 export const useUsers = (restaurantIdOverride?: string) => {
   const queryClient = useQueryClient();
@@ -14,7 +15,7 @@ export const useUsers = (restaurantIdOverride?: string) => {
   const { user } = useAuthStore((state) => state);
   const { activeRestaurant } = useAppStore((state) => state);
 
-  const effectiveRestaurantId = restaurantIdOverride || activeRestaurant?.id;
+  const effectiveRestaurantId = restaurantIdOverride || (isSuperAdmin(user) ? undefined : activeRestaurant?.id);
 
   const queryKey = queryKeys.users.list(effectiveRestaurantId);
 
@@ -54,14 +55,14 @@ export const useUsers = (restaurantIdOverride?: string) => {
   const createMutation = useMutation({
     mutationFn: (data: CreateUserDto) => {
       const finalData = { ...data };
-      if (activeRestaurant?.id && !finalData.restaurantId) {
+      if (!isSuperAdmin(user) && activeRestaurant?.id && !finalData.restaurantId) {
           finalData.restaurantId = activeRestaurant.id;
       }
       return userService.create(finalData);
     },
     onSuccess: () => {
       addToast('Usuario creado correctamente', 'success');
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
     },
     onError: handleError,
   });
@@ -71,7 +72,26 @@ export const useUsers = (restaurantIdOverride?: string) => {
       userService.update(id, data),
     onSuccess: () => {
       addToast('Usuario actualizado', 'success');
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
+    },
+    onError: handleError,
+  });
+
+  const adminUpdateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: AdminUpdateUserDto }) => {
+      if (!isSuperAdmin(useAuthStore.getState().user)) throw new Error('Only super administrators can edit all accounts.');
+      return userService.updateAsSuperAdmin(id, data);
+    },
+    onSuccess: (updated, variables) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.users.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.drivers.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.restaurants.all });
+      const session = useAuthStore.getState();
+      if (session.user?.id === updated.id) {
+        if (variables.data.password || updated.status !== 'active' || updated.role.id !== session.user.role.id || updated.phone !== session.user.phone) session.logout();
+        else useAuthStore.setState({ user: updated });
+      }
+      addToast('Usuario actualizado', 'success');
     },
     onError: handleError,
   });
@@ -85,10 +105,11 @@ export const useUsers = (restaurantIdOverride?: string) => {
     // Actions
     createUser: createMutation.mutateAsync,
     updateUser: updateMutation.mutateAsync,
+    updateUserAsSuperAdmin: adminUpdateMutation.mutateAsync,
     getUserById,
     
     // States
     isCreating: createMutation.isPending,
-    isUpdating: updateMutation.isPending,
+    isUpdating: updateMutation.isPending || adminUpdateMutation.isPending,
   };
 };

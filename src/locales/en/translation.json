@@ -328,6 +328,10 @@
     "error_invalid_format": "Invalid format. Use: {{formats}}"
   },
   "users": {
+    "validation_username": "Username must have at least 4 characters.",
+    "remove_image": "Remove image",
+    "user_id": "User ID (read only)",
+
     "restaurant_assignment": "Restaurant (optional)",
     "no_restaurant": "No restaurant",
     "restaurant_optional_help": "You can create this user without a restaurant and assign one later. A restaurant assignment is needed to access restaurant data.",
