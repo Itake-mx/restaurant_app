@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { X, Save, DollarSign, Store, Shield, Link, Plus, Trash2, Receipt, Clock } from 'lucide-react';
+import { X, Save, DollarSign, Store, Shield, Plus, Trash2, Receipt, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 // Assuming you have these exported from your hooks/services
 import { useRestaurantOperations, useRestaurantFees } from '../../../hooks/restaurants/use.operations';
@@ -36,7 +36,7 @@ const ManageRestaurantSettingsModal: React.FC<ManageRestaurantSettingsModalProps
   const { t } = useTranslation();
   
   // Hooks for Operations and Fees
-  const { setupPaymentLink, isSettingUpPaymentLink, syncRestaurantFees, isSyncingFees } = useRestaurantOperations();
+  const { syncRestaurantFees, isSyncingFees } = useRestaurantOperations();
   const { fees, isLoadingFees } = useRestaurantFees(restaurant.id);
 
   // Local state to manage the dynamic list of fees before saving
@@ -47,14 +47,6 @@ const ManageRestaurantSettingsModal: React.FC<ManageRestaurantSettingsModalProps
     type: fee.type,
     value: fee.value,
   }));
-
-  const setupPaymentLinkHandler = async () => {
-    try {
-      await setupPaymentLink({ id: restaurant.id });
-    } catch {
-      return;
-    }
-  };
 
   // --- Dynamic Fee Handlers ---
   const handleAddFee = () => {
@@ -340,15 +332,6 @@ const ManageRestaurantSettingsModal: React.FC<ManageRestaurantSettingsModalProps
 
         </div>
 
-        {/* Footer */}
-        <div className="p-6 border-t border-border bg-surface-muted shrink-0 flex justify-end gap-3 rounded-b-3xl">
-          {isAdminMode && (!restaurant.stripePayoutsEnabled || !restaurant.stripeOnboardingCompleted || !restaurant.stripeChargesEnabled) && (
-            <AnatomyButton variant="ghost" isLoading={isSettingUpPaymentLink} onClick={setupPaymentLinkHandler}>
-              <Link className="w-4 h-4 mr-2" />
-              {t('payments.send_strip_link')}
-            </AnatomyButton>
-          )}
-        </div>
 
       </div>
     </div>

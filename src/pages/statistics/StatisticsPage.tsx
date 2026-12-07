@@ -1,7 +1,6 @@
 import {
   Banknote,
   CreditCard,
-  ExternalLink,
   Loader2,
   ReceiptText,
   RefreshCw,
@@ -14,10 +13,8 @@ import AnatomyButton from "../../components/anatomy/AnatomyButton";
 import RevenueLineChart from "../../components/charts/RevenueLineChart";
 import CancellationDonut from "../../components/charts/CancellationDonut";
 import { useStatistics } from "../../hooks/statistics/use.statistics";
-import { useRestaurantOperations } from "../../hooks/restaurants/use.operations";
+import ContactAdministratorButton from "../../components/common/ContactAdministratorButton";
 import { useAppStore } from "../../store/app.store";
-import { useAuthStore } from "../../store/auth.store";
-import { ROLES } from "../../config/roles";
 import {
   dashboardDateRange,
   dashboardMetric,
@@ -48,23 +45,16 @@ const Panel = ({
 const StatisticsPage = () => {
   const { t, i18n } = useTranslation();
   const restaurantId = useAppStore((state) => state.activeRestaurant?.id);
-  const role = useAuthStore((state) => state.user?.role.name);
+  const restaurantName = useAppStore((state) => state.activeRestaurant?.name ?? "");
   const [dates, setDates] = useState(() => dashboardDateRange("7"));
   const [preset, setPreset] = useState("7");
   const [method, setMethod] = useState<"" | "CASH" | "CARD_TERMINAL">("");
   const [metric, setMetric] = useState<DashboardMetric>("sales");
-  const [paymentLink, setPaymentLink] = useState<{
-    restaurantId: string;
-    url: string;
-    amount: number;
-  } | null>(null);
   const validRange = validDashboardRange(dates.startDate, dates.endDate);
   const { dashboard, debt } = useStatistics(
     { ...dates, paymentMethod: method || undefined },
     validRange,
   );
-  const { isGeneratingPaymentLink } = useRestaurantOperations();
-  const canPay = role === ROLES.SUPER_ADMIN || role === ROLES.ADMIN;
   const balance = Number(debt.data?.debtAmount ?? 0);
   const amountDue = Math.max(0, -balance);
   const money = (value: number) =>
@@ -89,10 +79,6 @@ const StatisticsPage = () => {
   const selectDate = (key: "startDate" | "endDate", value: string) => {
     setPreset("custom");
     setDates((previous) => ({ ...previous, [key]: value }));
-  };
-  const handlePaymentLink = async () => {
-    if (!restaurantId) return;
-    alert("Contacta a soporte para generar el link de pago.");
   };
   const inputClass =
     "min-h-11 rounded-control border border-border-strong bg-input px-3 py-2 text-sm text-text-main outline-none focus:ring-2 focus:ring-primary";
@@ -483,47 +469,16 @@ const StatisticsPage = () => {
                   <p className="my-4 text-sm leading-relaxed text-text-muted">
                     {t("statistics.dashboard.debt_hint")}
                   </p>
-                  {canPay ? (
-                    <AnatomyButton
-                      fullWidth
-                      isLoading={isGeneratingPaymentLink}
-                      disabled={
-                        debt.isLoading || debt.isError || amountDue <= 0
-                      }
-                      onClick={() => void handlePaymentLink()}
-                    >
-                      {t("statistics.generate_payment_link")}
-                    </AnatomyButton>
-                  ) : (
-                    <p className="text-xs text-text-muted">
-                      {t("statistics.dashboard.owner_payment")}
-                    </p>
-                  )}
+                  <ContactAdministratorButton restaurantId={restaurantId} restaurantName={restaurantName} amount={amountDue} />
                   {!debt.isLoading && !debt.isError && amountDue === 0 && (
                     <p className="mt-3 text-sm text-success">
                       {t("statistics.dashboard.no_debt")}
                     </p>
                   )}
-                  {paymentLink?.restaurantId === restaurantId &&
-                    canPay &&
-                    !debt.isError &&
-                    paymentLink.amount === amountDue &&
-                    amountDue > 0 && (
-                      <a
-                        href={paymentLink.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 flex items-center justify-center gap-2 rounded-control border border-primary px-3 py-3 text-sm font-bold text-primary"
-                      >
-                        {t("statistics.dashboard.open_payment")}
-                        <ExternalLink className="h-4 w-4" />
-                      </a>
-                    )}
                   <button
                     type="button"
                     className="mt-4 inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary"
                     onClick={() => {
-                      setPaymentLink(null);
                       void debt.refetch();
                     }}
                   >

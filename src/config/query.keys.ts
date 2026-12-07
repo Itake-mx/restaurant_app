@@ -45,6 +45,7 @@ export const queryKeys = {
       ["orders", scope(restaurantId), status] as const,
   },
   payments: {
+    manual: (restaurantId: string) => ['payments', 'manual', restaurantId] as const,
     debtSession: (restaurantId: string | null, sessionId: string | null) =>
       ["payments", "debt-session", restaurantId, sessionId] as const,
     status: (restaurantId?: string) =>

@@ -890,3 +890,54 @@ await restaurantUploadFailure.save();
 assert.equal(restaurantUploadFailure.created.length, 0);
 assert.equal(restaurantUploadFailure.navigated, false);
 console.log('PASS: super admins create users with optional restaurant/images, restaurant admins retain session scope, failed uploads abort saving, and prices require an explicit selection matching the API');
+
+const manualPayments = load('src/service/manual-payments.service.ts', { './api/axiosClient': axiosModule }).manualPaymentsService;
+const depositRequests = [];
+const savedDeposit = { id: 'request-id', restaurantId: 'restaurant', status: 'paid', amount: 100 };
+axiosClient.defaults.adapter = async config => {
+  depositRequests.push(config);
+  return { data: { data: config.url.endsWith('/paid') ? { request: savedDeposit, balance: 0 } : savedDeposit }, status: 200, statusText: 'OK', headers: {}, config };
+};
+await manualPayments.list('restaurant/foreign', signal);
+assert.equal(depositRequests.at(-1).url, '/payments/restaurant/restaurant%2Fforeign/manual');
+assert.equal(depositRequests.at(-1).signal, signal);
+await manualPayments.create('restaurant', { requestId: 'uuid', accountNumber: ' 012345678901234567 ', accountHolder: ' Itake MX ', amount: 100, recipientEmail: ' owner@example.test ', status: 'paid', paidBy: 'forged', currentBalance: 0 });
+assert.deepEqual(JSON.parse(depositRequests.at(-1).data), { requestId: 'uuid', accountNumber: '012345678901234567', accountHolder: 'Itake MX', amount: 100, recipientEmail: 'owner@example.test' });
+assert.deepEqual(await manualPayments.markPaid('restaurant', 'request-id'), { request: savedDeposit, balance: 0 });
+assert.equal(depositRequests.at(-1).method, 'patch');
+assert.equal(depositRequests.at(-1).url, '/payments/restaurant/restaurant/manual/request-id/paid');
+assert.equal(depositRequests.at(-1).data, undefined);
+await manualPayments.send('restaurant', 'request-id');
+assert.equal(depositRequests.at(-1).url, '/payments/restaurant/restaurant/manual/request-id/email');
+await manualPayments.contact('restaurant');
+assert.equal(depositRequests.at(-1).url, '/payments/restaurant/restaurant/administrator-contact');
+await commissionRestaurantModule.restaurantService.updateStripeConfig('restaurant', { stripeOnboardingCompleted: true, stripeChargesEnabled: true, stripePayoutsEnabled: false, stripeAccountId: null, currentBalance: 0, status: 'active' });
+assert.equal(depositRequests.at(-1).url, '/restaurants/restaurant/stripe-config');
+assert.deepEqual(JSON.parse(depositRequests.at(-1).data), { stripeOnboardingCompleted: true, stripeChargesEnabled: true, stripePayoutsEnabled: false, stripeAccountId: null });
+
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+let cardActor;
+const cardModule = load('src/pages/restaurants/components/RestaurantCard.tsx', {
+  'react-i18next': { useTranslation: () => ({ t: key => key }) },
+  '../../../components/anatomy/AnatomyText': { default: { Label: 'span', Small: 'small', H3: 'h3', Body: 'span' }, __esModule: true },
+  '../../../components/anatomy/AnatomyCardActions': { default: () => null, __esModule: true },
+  '../../../components/anatomy/AnatomyTag': { default: ({ children }) => React.createElement('span', null, children), __esModule: true },
+  '../../../components/anatomy/AnatomyButton': { default: ({ children }) => React.createElement('button', null, children), __esModule: true },
+  '../../../store/auth.store': { useAuthStore: () => ({ user: cardActor }) },
+  '../../../data/models/user/utils/user.utils': load('src/data/models/user/utils/user.utils.ts'),
+  '../../../config/status.config': load('src/config/status.config.ts'),
+  './ManageRestaurantSettingsModal': { default: () => null, __esModule: true },
+  './RestaurantStripeConfig': { default: () => null, __esModule: true },
+  './RestaurantPayments': { default: () => null, __esModule: true },
+});
+for (const roleId of [1, 2, 3, 4, 5]) {
+  cardActor = { id: 'actor', role: { id: roleId } };
+  const html = renderToStaticMarkup(React.createElement(cardModule.RestaurantCard, { restaurant: { id: 'restaurant', name: 'Restaurant', status: 'active', priceRange: '$$$', isOpen: true }, onEnterDashboard: () => {}, onEdit: () => {}, onViewDetail: () => {} }));
+  assert.equal(html.includes('restaurant_billing.stripe_config'), roleId === 1);
+  assert.equal(html.includes('restaurant_billing.payments'), roleId === 1);
+}
+const statisticsSource = readFileSync('src/pages/statistics/StatisticsPage.tsx', 'utf8');
+assert.doesNotMatch(statisticsSource, /generate_payment_link|handlePaymentLink|paymentLink\.url/);
+assert.match(statisticsSource, /<ContactAdministratorButton/);
+console.log('PASS: manual deposit requests allowlist payloads, confirmation cannot forge amounts/balances, Stripe flags use their dedicated route, admin buttons are role-scoped, and the debt card offers administrator contact');

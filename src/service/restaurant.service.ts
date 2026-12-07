@@ -90,8 +90,20 @@ export interface UpdateRestaurantCommissionDto {
   commissionValue: number;
 }
 
+export interface UpdateRestaurantStripeConfig {
+  stripeAccountId?: string | null;
+  stripeOnboardingCompleted: boolean;
+  stripeChargesEnabled: boolean;
+  stripePayoutsEnabled: boolean;
+}
+
 
 export const restaurantService = {
+  async updateStripeConfig(id: string, data: UpdateRestaurantStripeConfig): Promise<Restaurant> {
+    const { stripeAccountId, stripeOnboardingCompleted, stripeChargesEnabled, stripePayoutsEnabled } = data;
+    const response = await axiosClient.patch<unknown, ApiResponse<Restaurant>>(`/restaurants/${encodeURIComponent(id)}/stripe-config`, { stripeAccountId, stripeOnboardingCompleted, stripeChargesEnabled, stripePayoutsEnabled });
+    return response.data;
+  },
   
   async getAll(): Promise<Restaurant[]> {
     const response = await axiosClient.get<unknown, ApiResponse<Restaurant[]>>('/restaurants');

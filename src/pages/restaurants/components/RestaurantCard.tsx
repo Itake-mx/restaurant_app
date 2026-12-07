@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MapPin, Store, Edit, ExternalLink, User, Settings } from "lucide-react";
+import { MapPin, Store, Edit, ExternalLink, User, Settings, CreditCard, Wallet } from "lucide-react";
 import AnatomyText from "../../../components/anatomy/AnatomyText";
 import type {
   Restaurant,
@@ -12,6 +12,9 @@ import AnatomyTag from "../../../components/anatomy/AnatomyTag";
 import { isSuperAdmin } from "../../../data/models/user/utils/user.utils";
 import ManageRestaurantSettingsModal from "./ManageRestaurantSettingsModal";
 import { useAuthStore } from "../../../store/auth.store";
+import AnatomyButton from '../../../components/anatomy/AnatomyButton';
+import RestaurantStripeConfig from './RestaurantStripeConfig';
+import RestaurantPayments from './RestaurantPayments';
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -30,6 +33,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
   const getPriceSymbol = (range: PriceRange) => range || '$$';
   const {user} = useAuthStore((state) => state);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [adminDialog, setAdminDialog] = useState<'stripe' | 'payments' | null>(null);
 
   const canEditSettings = isSuperAdmin(user) || restaurant.userId === user?.id;
   const isAdminMode = isSuperAdmin(user);
@@ -146,6 +150,10 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
             } : undefined }
             reverse={true}
         />
+        {isAdminMode && <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+          <AnatomyButton variant="secondary" onClick={() => setAdminDialog('stripe')}><CreditCard className="mr-2 h-4 w-4" />{t('restaurant_billing.stripe_config')}</AnatomyButton>
+          <AnatomyButton variant="secondary" onClick={() => setAdminDialog('payments')}><Wallet className="mr-2 h-4 w-4" />{t('restaurant_billing.payments')}</AnatomyButton>
+        </div>}
       </div>
       {showSettingsModal && (
         <ManageRestaurantSettingsModal
@@ -158,6 +166,8 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
           }}
         />
       )}
+      {isAdminMode && adminDialog === 'stripe' && <RestaurantStripeConfig restaurantId={restaurant.id} name={restaurant.name} onClose={() => setAdminDialog(null)} />}
+      {isAdminMode && adminDialog === 'payments' && <RestaurantPayments restaurant={restaurant} onClose={() => setAdminDialog(null)} />}
     </div>
   );
 };
