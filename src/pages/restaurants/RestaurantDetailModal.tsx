@@ -33,10 +33,7 @@ const RestaurantDetailModal: React.FC<RestaurantDetailModalProps> = ({
 
   if (!isOpen || !restaurant) return null;
 
-  const getPriceSymbol = (range: PriceRange) => {
-    const map = { inexpensive: '$', moderate: '$$', expensive: '$$$', very_expensive: '$$$$' };
-    return map[range] || '$$';
-  };
+  const getPriceSymbol = (range: PriceRange) => range || '$$';
 
   const handleEnterDashboard = (restaurant: Restaurant) => {
       setActiveRestaurant(restaurant);

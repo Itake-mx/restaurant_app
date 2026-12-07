@@ -10,7 +10,7 @@ import AnatomySelect from "../../components/anatomy/AnatomySelect";
 import AnatomyText from "../../components/anatomy/AnatomyText";
 import AnatomyTextField from "../../components/anatomy/AnatomyTextField";
 import BasePageLayout from "../../components/layout/BaseLayout";
-import type { PriceRange } from "../../data/models/restaurant/restaurant";
+import { PriceRange } from "../../data/models/restaurant/restaurant";
 import { FILES_PATHS, useImagesUpload } from "../../hooks/images/use.images.upload";
 import { useAppNavigation } from "../../hooks/navigation/use.app.navigation";
 import { useRestaurants } from "../../hooks/restaurants/use.restaurant";
@@ -51,7 +51,7 @@ const RestaurantFormPage: React.FC = () => {
   const [userId, setUserId] = useState("");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [priceRange, setPriceRange] = useState<PriceRange>("moderate");
+  const [priceRange, setPriceRange] = useState<PriceRange | ''>('');
   const [avgPrepTime, setAvgPrepTime] = useState<number>(25);
   const [rfc, setRfc] = useState("");
   const [legalName, setLegalName] = useState("");
@@ -133,6 +133,7 @@ const RestaurantFormPage: React.FC = () => {
     if (!isValidPreparationTime(avgPrepTime)) nextErrors.prepTime = t('orders.invalid_preparation_time');
     if (isBlank(name)) nextErrors.name = t('forms.required');
     if (isBlank(userId)) nextErrors.userId = t('forms.required');
+    if (!priceRange) nextErrors.priceRange = t('restaurants.select_price_range');
     if (isBlank(description)) nextErrors.description = t('forms.required');
     if (isBlank(streetAddress)) nextErrors.streetAddress = t('forms.required');
     if (isBlank(zipCode)) nextErrors.zipCode = t('forms.required');
@@ -148,26 +149,25 @@ const RestaurantFormPage: React.FC = () => {
       addToast(t('restaurants.fields_validation'), "error");
       return;
     }
+    if (!priceRange) return;
 
     let finalLogoUrl = logoPreview || "";
     let finalHeroUrl = heroPreview || "";
 
     if (logoFile != null && !isLogoUploaded) {
       const url = await uploadFile(logoFile, FILES_PATHS.RestaurantsLogo);
-      if (url) {
-        finalLogoUrl = url;
-        setLogoPreview(url);
-        setIsLogoUploaded(true);
-      }
+      if (!url) return;
+      finalLogoUrl = url;
+      setLogoPreview(url);
+      setIsLogoUploaded(true);
     }
     
     if (heroFile != null && !isBannerUploaded) {
       const url = await uploadFile(heroFile, FILES_PATHS.RestaurantsBanner);
-      if (url) {
-        finalHeroUrl = url;
-        setHeroPreview(url);
-        setIsBannerUploaded(true);
-      }
+      if (!url) return;
+      finalHeroUrl = url;
+      setHeroPreview(url);
+      setIsBannerUploaded(true);
     }
 
     try {
@@ -216,9 +216,9 @@ const RestaurantFormPage: React.FC = () => {
           </AnatomyButton>
         </div>
       }
-      isLoading={isLoading}
+      isLoading={isRestaurantLoading || isLoadingUsers}
     >
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-20">
+      <fieldset disabled={isLoading} className="grid min-w-0 w-full grid-cols-1 lg:grid-cols-3 gap-8 pb-20">
                 <div className="lg:col-span-2 space-y-6">
           
           <div className="bg-background-card p-6 rounded-3xl shadow-sm border border-border space-y-6">
@@ -262,12 +262,18 @@ const RestaurantFormPage: React.FC = () => {
               <AnatomySelect 
                 label={t('restaurants.price_range')}
                 value={priceRange}
-                onChange={e => setPriceRange(e.target.value as PriceRange)}
+                onChange={e => {
+                  setPriceRange(e.target.value as PriceRange);
+                  setFieldErrors((errors) => ({ ...errors, priceRange: '' }));
+                }}
+                error={fieldErrors.priceRange}
+                required
               >
-                <option value="$">Inexpensive ($)</option>
-                <option value="$$">Moderate ($$)</option>
-                <option value="$$$">Expensive ($$$)</option>
-                <option value="$$$$">Very Expensive ($$$$)</option>
+                <option value="" disabled>{t('restaurants.select_price_range')}</option>
+                <option value={PriceRange.INEXPENSIVE}>{t('restaurants.price_inexpensive')}</option>
+                <option value={PriceRange.MODERATE}>{t('restaurants.price_moderate')}</option>
+                <option value={PriceRange.EXPENSIVE}>{t('restaurants.price_expensive')}</option>
+                <option value={PriceRange.VERY_EXPENSIVE}>{t('restaurants.price_very_expensive')}</option>
               </AnatomySelect>
               
                <div className="md:col-span-2">
@@ -366,6 +372,7 @@ const RestaurantFormPage: React.FC = () => {
             initialPreview={logoPreview}
             previewAlt={t('images.logo_preview')}
             sticky={false}
+            disabled={isLoading}
             onFileSelect={(file) => {
               setLogoFile(file);
               setIsLogoUploaded(false);
@@ -375,6 +382,7 @@ const RestaurantFormPage: React.FC = () => {
           {/* Hero Image Upload */}
           <ImageUploadInput
             label={t('images.upload_cover')}
+            disabled={isLoading}
             initialPreview={heroPreview}
             previewAlt={t('images.cover_preview')}
             shape="landscape"
@@ -397,7 +405,7 @@ const RestaurantFormPage: React.FC = () => {
 
         </div>
 
-      </div>
+      </fieldset>
     </BasePageLayout>
   );
 };

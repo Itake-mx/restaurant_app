@@ -217,6 +217,12 @@
     "back_global": "Regresar a vista global"
   },
   "restaurants": {
+    "select_price_range": "Selecciona un rango de precios",
+    "price_inexpensive": "Económico ($)",
+    "price_moderate": "Moderado ($$)",
+    "price_expensive": "Costoso ($$$)",
+    "price_very_expensive": "Muy costoso ($$$$)",
+
     "restaurant": "Restaurante", "restaurants": "Restaurantes", "email": "Correo electrónico",
     "add": "Agregar restaurante", "fields_validation": "Revisa los campos obligatorios del restaurante",
     "validation_select_location": "Selecciona una ubicación en el mapa", "validation_rfc": "Formato de RFC inválido",
@@ -304,6 +310,11 @@
     "validate_fields": "La fecha o el horario no es válido", "currently_closed": "Cerrado actualmente"
   },
   "users": {
+    "restaurant_assignment": "Restaurante (opcional)",
+    "no_restaurant": "Sin restaurante",
+    "restaurant_optional_help": "Puedes crear el usuario sin restaurante y asignarlo después. Para acceder a los datos de un restaurante, necesitará una asignación.",
+    "validation_restaurant": "Tu sesión debe tener un restaurante asignado.",
+
     "title": "Usuarios",
     "user": "Usuario", "description": "Administra miembros del equipo y permisos",
     "empty": "No se encontraron usuarios.", "fields_validation": "Revisa los campos obligatorios del usuario",

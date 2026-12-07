@@ -3,10 +3,10 @@ import type { CommissionType } from "../../../service/restaurant.service";
 import type { User } from "../user/user";
 
 export const PriceRange = {
-  INEXPENSIVE: 'inexpensive',
-  MODERATE: 'moderate',
-  EXPENSIVE: 'expensive',
-  VERY_EXPENSIVE: 'very_expensive',
+  INEXPENSIVE: '$',
+  MODERATE: '$$',
+  EXPENSIVE: '$$$',
+  VERY_EXPENSIVE: '$$$$',
 } as const;
 
 export type PriceRange = typeof PriceRange[keyof typeof PriceRange];

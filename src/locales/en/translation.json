@@ -232,6 +232,12 @@
     "correct_errors": "Review the highlighted fields"
   },
   "restaurants": {
+    "select_price_range": "Select a price range",
+    "price_inexpensive": "Inexpensive ($)",
+    "price_moderate": "Moderate ($$)",
+    "price_expensive": "Expensive ($$$)",
+    "price_very_expensive": "Very expensive ($$$$)",
+
     "restaurant": "Restaurant",
     "restaurants": "Restaurants",
     "email": "Email address",
@@ -278,6 +284,11 @@
     "error_invalid_format": "Invalid format. Use: {{formats}}"
   },
   "users": {
+    "restaurant_assignment": "Restaurant (optional)",
+    "no_restaurant": "No restaurant",
+    "restaurant_optional_help": "You can create this user without a restaurant and assign one later. A restaurant assignment is needed to access restaurant data.",
+    "validation_restaurant": "Your session must have an assigned restaurant.",
+
     "title": "Users",
     "user": "User",
     "description": "Manage team members and permissions",

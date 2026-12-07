@@ -17,6 +17,8 @@ function load(file, dependencies = {}, globals = {}) {
   const exports = {};
   const source = readFileSync(file, 'utf8').replaceAll(
     'import.meta.env.VITE_API_URL', JSON.stringify('https://api.example.test'),
+  ).replaceAll(
+    'import.meta.env.VITE_GOOGLE_MAPS_KEY', JSON.stringify('test-key'),
   );
   const code = ts.transpileModule(source, {
     compilerOptions: {
@@ -763,3 +765,128 @@ for (const language of ['en', 'es']) {
   assert.doesNotMatch(catalog.login.login_description, /Baiyu|Morelos Flavours/);
 }
 console.log('PASS: Itake bundles official vector assets, removes old login branding, and preserves accessible primary/text contrast in light and dark themes');
+
+// Exercise onboarding handlers through their rendered fields, without a database.
+function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'https://example.test/upload.png' } = {}) {
+  const state = [];
+  let cursor = 0;
+  let tree;
+  const created = [];
+  const uploaded = [];
+  const toasts = [];
+  let navigated = false;
+  const react = {
+    useState: initial => {
+      const index = cursor++;
+      if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial;
+      return [state[index], value => { state[index] = typeof value === 'function' ? value(state[index]) : value; }];
+    },
+    useEffect: () => {}, useRef: value => ({ current: value }), lazy: () => 'MapPicker', Suspense: 'Suspense',
+  };
+  const imagePaths = load('src/hooks/images/use.images.upload.ts', {
+    react, '../use.error.handler': {}, '../../service/images.service': {},
+  }).FILES_PATHS;
+  const deps = {
+    react: { ...react, default: react, __esModule: true },
+    'react-router-dom': { useParams: () => ({}) },
+    'react-i18next': { useTranslation: () => ({ t: key => key }) },
+    '../../hooks/navigation/use.app.navigation': { useAppNavigation: () => ({ goBack: () => { navigated = true; } }) },
+    '../../hooks/users/use.users': { useUsers: () => ({ users: [], createUser: async data => created.push(data) }) },
+    '../../hooks/restaurants/use.restaurant': { useRestaurants: () => ({ restaurants: [], createRestaurant: async data => created.push(data) }) },
+    '../../hooks/images/use.images.upload': { FILES_PATHS: imagePaths, useImagesUpload: () => ({ uploadFile: async (file, path) => { uploaded.push({ file, path }); return uploadUrl; } }) },
+    '../../store/toast.store': { useToastStore: selector => selector({ addToast: (...args) => toasts.push(args) }) },
+    '../../store/auth.store': { useAuthStore: selector => selector({ user: actor }) },
+    '../../store/app.store': { useAppStore: selector => selector({ activeRestaurant }) },
+    '../../data/models/user/utils/user.utils': { isSuperAdmin: user => user?.role.name === 'super_admin' },
+    '../../utils/validation.utils': load('src/utils/validation.utils.ts'),
+    '../../utils/format.phone.utils': load('src/utils/format.phone.utils.ts'),
+    '../../data/models/restaurant/restaurant': load('src/data/models/restaurant/restaurant.ts'),
+    '../../config/preparation-time.config': load('src/config/preparation-time.config.ts'),
+    '../../config/roles': { ROLES: { ADMIN: 'restaurant_admin' } },
+    '../../components/common/ImageUploadInput': { ImageUploadInput: 'ImageUploadInput' },
+  };
+  for (const component of ['AnatomyButton', 'AnatomyRolesSelect', 'AnatomySelect', 'AnatomyTextField', 'AnatomyTextFieldPassword']) {
+    deps[`../../components/anatomy/${component}`] = { default: component, __esModule: true };
+  }
+  deps['../../components/anatomy/AnatomyText'] = { default: { H3: 'h3', Label: 'label', Small: 'small' }, __esModule: true };
+  deps['../../components/layout/BaseLayout'] = { default: 'BasePageLayout', __esModule: true };
+  const Component = load(file, deps).default;
+  const render = () => { cursor = 0; tree = Component(); return tree; };
+  function nodes(value) {
+    if (!value || typeof value !== 'object') return [];
+    if (Array.isArray(value)) return value.flatMap(nodes);
+    return [value, ...nodes(value.props?.children), ...nodes(value.props?.headerActions)];
+  }
+  const field = label => nodes(tree).find(node => node.props?.label === label);
+  const change = (label, value) => { field(label).props.onChange({ target: { value } }); render(); };
+  render();
+  return { render, nodes: () => nodes(tree), field, change, created, uploaded, toasts, get navigated() { return navigated; }, save: () => nodes(tree).find(node => node.type === 'AnatomyButton').props.onClick() };
+}
+const superActor = { role: { name: 'super_admin' } };
+function fillUser(form) {
+  for (const [label, value] of Object.entries({ 'users.first_name': 'Juan', 'users.last_name': 'Perez', 'forms.username': 'juan.perez', 'users.phone_number': '5512345678', 'users.assigne_role': '2' })) form.change(label, value);
+  form.nodes().find(node => node.type === 'AnatomyTextFieldPassword').props.onChange({ target: { value: 'StrongPass1!' } });
+  form.render();
+}
+const userFormPath = 'src/pages/users/UserFormPage.tsx';
+const withoutRestaurant = onboardingForm(userFormPath, { actor: superActor, activeRestaurant: { id: 'stale-selection' } });
+fillUser(withoutRestaurant);
+assert.equal(withoutRestaurant.field('users.assigne_restaurant').props.value, '');
+withoutRestaurant.nodes().find(node => node.type === 'ImageUploadInput').props.onFileSelect(new File(['png'], 'avatar.png', { type: 'image/png' }));
+withoutRestaurant.render();
+await withoutRestaurant.save();
+assert.equal(withoutRestaurant.created.length, 1);
+assert.equal(withoutRestaurant.created[0].restaurantId, undefined);
+assert.equal(withoutRestaurant.uploaded[0].path, 'general/users');
+assert.equal(withoutRestaurant.created[0].profileImageUrl, 'https://example.test/upload.png');
+assert.equal(withoutRestaurant.navigated, true);
+const withRestaurant = onboardingForm(userFormPath, { actor: superActor });
+fillUser(withRestaurant);
+withRestaurant.change('users.first_name', 'Juan José');
+withRestaurant.change('users.assigne_restaurant', 'chosen-restaurant');
+await withRestaurant.save();
+assert.equal(withRestaurant.created[0].restaurantId, 'chosen-restaurant');
+assert.equal(new URL(withRestaurant.created[0].profileImageUrl).searchParams.get('name'), 'Juan José Perez');
+assert.doesNotMatch(withRestaurant.created[0].profileImageUrl, /\s/);
+const restaurantActor = onboardingForm(userFormPath, { actor: { role: { name: 'restaurant_admin' }, restaurantId: 'session-restaurant' }, activeRestaurant: { id: 'stale-selection' } });
+fillUser(restaurantActor);
+assert.equal(restaurantActor.field('users.assigne_restaurant'), undefined);
+await restaurantActor.save();
+assert.equal(restaurantActor.created[0].restaurantId, 'session-restaurant');
+const failedUpload = onboardingForm(userFormPath, { actor: superActor, uploadUrl: null });
+fillUser(failedUpload);
+failedUpload.nodes().find(node => node.type === 'ImageUploadInput').props.onFileSelect(new File(['png'], 'avatar.png', { type: 'image/png' }));
+failedUpload.render();
+await failedUpload.save();
+assert.equal(failedUpload.created.length, 0);
+assert.equal(failedUpload.navigated, false);
+const restaurantForm = onboardingForm('src/pages/restaurants/RestaurantFormPage.tsx', { actor: superActor });
+const priceSelect = restaurantForm.field('restaurants.price_range');
+assert.equal(priceSelect.props.value, '');
+assert.equal(priceSelect.props.children[0].props.value, '');
+assert.equal(priceSelect.props.children[0].props.disabled, true);
+await restaurantForm.save();
+restaurantForm.render();
+assert.equal(restaurantForm.field('restaurants.price_range').props.error, 'restaurants.select_price_range');
+assert.equal(restaurantForm.created.length, 0);
+function fillRestaurant(form) {
+  for (const [label, value] of Object.entries({ 'restaurants.field_name': 'New restaurant', 'restaurants.field_owner': 'owner-id', 'common.description': 'Description', 'restaurants.email': 'restaurant@example.test', 'restaurants.rfc': 'XAXX010101000' })) form.change(label, value);
+  form.nodes().find(node => node.props?.onLocationSelect).props.onLocationSelect({ streetAddress: 'Main street', colony: 'Centro', city: 'Mexico City', state: 'CDMX', zipCode: '06000', lat: 19.43, lng: -99.13 });
+  for (const label of ['images.upload_logo', 'images.upload_cover']) form.field(label).props.onFileSelect(new File(['png'], 'restaurant.png', { type: 'image/png' }));
+  form.render();
+}
+fillRestaurant(restaurantForm);
+for (const price of ['$', '$$', '$$$', '$$$$']) {
+  restaurantForm.change('restaurants.price_range', price);
+  assert.equal(restaurantForm.field('restaurants.price_range').props.value, price);
+  await restaurantForm.save();
+  restaurantForm.render();
+  assert.equal(restaurantForm.created.at(-1).priceRange, price);
+}
+const restaurantUploadFailure = onboardingForm('src/pages/restaurants/RestaurantFormPage.tsx', { actor: superActor, uploadUrl: null });
+fillRestaurant(restaurantUploadFailure);
+restaurantUploadFailure.change('restaurants.price_range', '$');
+await restaurantUploadFailure.save();
+assert.equal(restaurantUploadFailure.created.length, 0);
+assert.equal(restaurantUploadFailure.navigated, false);
+console.log('PASS: super admins create users with optional restaurant/images, restaurant admins retain session scope, failed uploads abort saving, and prices require an explicit selection matching the API');

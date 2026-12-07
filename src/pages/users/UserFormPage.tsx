@@ -53,9 +53,10 @@ const UserFormPage: React.FC = () => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const currentUser = useAuthStore(state => state.user);
+  const canChooseRestaurant = isSuperAdmin(currentUser);
   const { activeRestaurant } = useAppStore((state) => state);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>(
-     activeRestaurant?.id || ''
+     canChooseRestaurant ? '' : currentUser?.restaurantId || currentUser?.restaurant?.id || activeRestaurant?.id || ''
   );
   const [isImageUploaded,setIsImageUploaded] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -114,17 +115,24 @@ const hasLoadedData = useRef(false);
     }
     if (roleId === undefined || Number.isNaN(roleId)) return;
 
+    const restaurantId = canChooseRestaurant
+      ? selectedRestaurantId
+      : currentUser?.restaurantId || currentUser?.restaurant?.id || activeRestaurant?.id || '';
+    if (!canChooseRestaurant && !restaurantId) {
+      addToast(t('users.validation_restaurant'), 'error');
+      return;
+    }
+
     let finalImageUrl = imagePreview || "";
 
     if (imageFile && imageFile.size > 0 && !isImageUploaded) {
-      const uploadedUrl = await uploadFile(imageFile, FILES_PATHS.RestaurantUsers(selectedRestaurantId));
-      if (uploadedUrl) {
-        finalImageUrl = uploadedUrl;
-        setImagePreview(finalImageUrl);
-        setIsImageUploaded(true);
-      } 
+      const uploadedUrl = await uploadFile(imageFile, FILES_PATHS.RestaurantUsers(restaurantId));
+      if (!uploadedUrl) return;
+      finalImageUrl = uploadedUrl;
+      setImagePreview(finalImageUrl);
+      setIsImageUploaded(true);
     } else if (!finalImageUrl && !isEditMode) {
-      finalImageUrl = `https://ui-avatars.com/api/?name=${firstName}+${lastName}&background=random`;
+      finalImageUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(`${firstName} ${lastName}`)}&background=random`;
     }
 
     try {
@@ -138,7 +146,7 @@ const hasLoadedData = useRef(false);
           roleId,
           status,
           profileImageUrl: finalImageUrl,
-          restaurantId: selectedRestaurantId,
+          restaurantId: restaurantId || null,
         };
         
         if (password) {
@@ -155,7 +163,7 @@ const hasLoadedData = useRef(false);
           password,
           roleId,
           profileImageUrl: finalImageUrl,
-          restaurantId: selectedRestaurantId,
+          ...(restaurantId ? { restaurantId } : {}),
         };
         await createUser(createPayload);
       }
@@ -181,9 +189,9 @@ const hasLoadedData = useRef(false);
           </AnatomyButton>
         </div>
       }
-      isLoading={isLoading}
+      isLoading={isLoadingUser}
     >
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <fieldset disabled={isLoading} className="grid min-w-0 w-full grid-cols-1 lg:grid-cols-3 gap-8">
         
         <div className="lg:col-span-2 space-y-6">
           
@@ -268,37 +276,7 @@ const hasLoadedData = useRef(false);
               <AnatomyText.H3 className="mb-0">{t('users.role_and_security')}</AnatomyText.H3>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">     
-
-                 {isSuperAdmin(currentUser) && (
-             <div className="space-y-4 mt-6 md:col-span-2">
-                <div className="flex items-center gap-2">
-                   <Store className="w-5 h-5 text-text-muted" />
-                   <h3 className="font-semibold">{t('users.assigne_restaurant')}</h3>
-                </div>
-
-                {loadingRestaurants ? (
-                  <p className="text-sm text-text-muted">{t('common.loading')}</p>
-                ) : (
-                  <AnatomySelect 
-                    className="w-full p-3 border rounded-lg bg-background"
-                    value={selectedRestaurantId}
-                    onChange={(e) => setSelectedRestaurantId(e.target.value)}
-                  >
-                    <option value="">-- {t('users.select_restaurant')} --</option>
-                    {restaurants.map(rest => (
-                      <option key={rest.id} value={rest.id}>
-                        {rest.name} - {rest.city}
-                      </option>
-                    ))}
-                  </AnatomySelect>
-                )}
-                <p className="text-xs text-text-muted">
-                  {t('users.role_description')}
-                </p>
-             </div>
-           )}
-
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                  <AnatomyRolesSelect
                     label={t('users.assigne_role')}
@@ -351,6 +329,27 @@ const hasLoadedData = useRef(false);
               </div>
             </div>
           </div>
+
+          {canChooseRestaurant && (
+            <div className="bg-background-card p-6 rounded-3xl shadow-sm border border-border space-y-4">
+              <div className="flex items-center gap-2">
+                <Store className="w-5 h-5 text-text-muted" />
+                <AnatomyText.H3 className="mb-0">{t('users.restaurant_assignment')}</AnatomyText.H3>
+              </div>
+              <AnatomySelect
+                label={t('users.assigne_restaurant')}
+                value={selectedRestaurantId}
+                onChange={(e) => setSelectedRestaurantId(e.target.value)}
+                disabled={loadingRestaurants || isLoading}
+                helperText={t('users.restaurant_optional_help')}
+              >
+                <option value="">{t('users.no_restaurant')}</option>
+                {restaurants.map(rest => (
+                  <option key={rest.id} value={rest.id}>{rest.name} - {rest.city}</option>
+                ))}
+              </AnatomySelect>
+            </div>
+          )}
         </div>
 
         <div className="space-y-6">
@@ -360,10 +359,11 @@ const hasLoadedData = useRef(false);
                 setIsImageUploaded(false);
              }}
              initialPreview={imagePreview}
+             disabled={isLoading}
           />
         </div>
         
-      </div>
+      </fieldset>
     </BasePageLayout>
   );
 };

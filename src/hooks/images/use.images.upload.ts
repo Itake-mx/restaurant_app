@@ -3,7 +3,7 @@ import { useErrorHandler } from '../use.error.handler';
 import { imagesService } from '../../service/images.service';
 
 export const FILES_PATHS = {
-  RestaurantUsers: (restaurantId: string) => `restaurants/${restaurantId}/users`,
+  RestaurantUsers: (restaurantId?: string) => restaurantId ? `restaurants/${restaurantId}/users` : 'general/users',
   RestaurantsLogo: `general/restaurants/images/logo`,
   RestaurantsBanner: `general/restaurants/images/banners`,
   Products:(restaurantId: string) => `restaurants/${restaurantId}/products`,

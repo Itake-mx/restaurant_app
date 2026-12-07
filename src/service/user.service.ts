@@ -13,7 +13,7 @@ export interface CreateUserDto {
   roleId: number;
   profileImageUrl: string;
   userAccessType?: string;
-  restaurantId?: string;
+  restaurantId?: string | null;
 }
 
 export interface UpdateUserDto extends Partial<CreateUserDto> {

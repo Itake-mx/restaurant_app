@@ -27,15 +27,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
   onViewDetail,
 }) => {
   const { t } = useTranslation();
-  const getPriceSymbol = (range: PriceRange) => {
-    const map = {
-      inexpensive: "$",
-      moderate: "$$",
-      expensive: "$$$",
-      very_expensive: "$$$$",
-    };
-    return map[range] || "$$";
-  };
+  const getPriceSymbol = (range: PriceRange) => range || '$$';
   const {user} = useAuthStore((state) => state);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
