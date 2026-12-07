@@ -402,8 +402,10 @@ const {navigateTo} = useAppNavigation();
         imageFile,
         FILES_PATHS.Products(activeRestaurant.id),
       );
+      if (!url) return;
       if (url) {
         finalUrl = url;
+        setImagePreview(url);
         setIsImageUploaded(true);
       }
     }

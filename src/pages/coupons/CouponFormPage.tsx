@@ -177,9 +177,10 @@ const CouponFormPage: React.FC = () => {
         const uploadedUrl = await uploadFile(
           imageFile,
           FILES_PATHS.RestaurantCoupons(
-            activeRestaurant?.id ?? "general-coupons",
+            activeRestaurant?.id,
           ),
         );
+        if (!uploadedUrl) return;
         if (uploadedUrl) {
           finalImageUrl = uploadedUrl;
           setImagePreview(uploadedUrl);

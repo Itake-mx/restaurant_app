@@ -11,6 +11,7 @@ export type CommissionType =
   typeof CommissionType[keyof typeof CommissionType];
 
 export interface CreateRestaurantDto {
+  id?: string;
   userId: string;
   name: string;
   description?: string;
@@ -35,7 +36,7 @@ export interface CreateRestaurantDto {
   isOpen?: boolean;
 }
 
-export interface UpdateRestaurantDto extends Partial<CreateRestaurantDto> {
+export interface UpdateRestaurantDto extends Partial<Omit<CreateRestaurantDto, 'id'>> {
   status?: string;
 }
 

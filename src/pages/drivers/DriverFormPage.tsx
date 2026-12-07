@@ -104,9 +104,14 @@ const DriverFormPage: React.FC = () => {
       return;
     }
 
+    if (!selectedRestaurantId) {
+      addToast(t('users.validation_restaurant'), 'error');
+      return;
+    }
     let finalImageUrl = imagePreview || "";
     if (imageFile && imageFile.size > 0 && !isImageUploaded) {
       const uploadedUrl = await uploadFile(imageFile, FILES_PATHS.Drivers(selectedRestaurantId));
+      if (!uploadedUrl) return;
       if (uploadedUrl) {
         finalImageUrl = uploadedUrl;
         setImagePreview(finalImageUrl);

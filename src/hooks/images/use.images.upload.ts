@@ -2,13 +2,20 @@ import { useState } from 'react';
 import { useErrorHandler } from '../use.error.handler';
 import { imagesService } from '../../service/images.service';
 
+const restaurantImages = (restaurantId: string, category: string) => {
+  if (!restaurantId || !/^[a-zA-Z0-9_-]+$/.test(restaurantId)) {
+    throw new Error('A restaurant ID is required for restaurant images.');
+  }
+  return `general/restaurants/${restaurantId}/images/${category}`;
+};
+
 export const FILES_PATHS = {
-  RestaurantUsers: (restaurantId?: string) => restaurantId ? `restaurants/${restaurantId}/users` : 'general/users',
-  RestaurantsLogo: `general/restaurants/images/logo`,
-  RestaurantsBanner: `general/restaurants/images/banners`,
-  Products:(restaurantId: string) => `restaurants/${restaurantId}/products`,
-  RestaurantCoupons: (restaurantId: string) => `restaurants/${restaurantId}/coupons`,
-  Drivers:(restaurantId: string) =>`restaurants/${restaurantId}/drivers`
+  RestaurantUsers: (restaurantId?: string) => restaurantId ? restaurantImages(restaurantId, 'users') : 'general/users',
+  RestaurantsLogo: (restaurantId: string) => restaurantImages(restaurantId, 'logo'),
+  RestaurantsBanner: (restaurantId: string) => restaurantImages(restaurantId, 'banners'),
+  Products: (restaurantId: string) => restaurantImages(restaurantId, 'products'),
+  RestaurantCoupons: (restaurantId?: string) => restaurantId ? restaurantImages(restaurantId, 'coupons') : 'general/coupons',
+  Drivers: (restaurantId: string) => restaurantImages(restaurantId, 'drivers'),
 } as const;
 
 export const useImagesUpload = () => {

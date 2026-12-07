@@ -31,7 +31,7 @@ function load(file, dependencies = {}, globals = {}) {
   vm.runInNewContext(code, {
     exports,
     require: (name) => name in dependencies ? dependencies[name] : require(name),
-    FormData, File, Blob, localStorage, ...globals,
+    FormData, File, Blob, localStorage, crypto, ...globals,
   });
   return exports;
 }
@@ -767,11 +767,12 @@ for (const language of ['en', 'es']) {
 console.log('PASS: Itake bundles official vector assets, removes old login branding, and preserves accessible primary/text contrast in light and dark themes');
 
 // Exercise onboarding handlers through their rendered fields, without a database.
-function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'https://example.test/upload.png' } = {}) {
+function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'https://example.test/upload.png', params = {} } = {}) {
   const state = [];
   let cursor = 0;
   let tree;
   const created = [];
+  const updated = [];
   const uploaded = [];
   const toasts = [];
   let navigated = false;
@@ -788,11 +789,11 @@ function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'htt
   }).FILES_PATHS;
   const deps = {
     react: { ...react, default: react, __esModule: true },
-    'react-router-dom': { useParams: () => ({}) },
+    'react-router-dom': { useParams: () => params },
     'react-i18next': { useTranslation: () => ({ t: key => key }) },
     '../../hooks/navigation/use.app.navigation': { useAppNavigation: () => ({ goBack: () => { navigated = true; } }) },
     '../../hooks/users/use.users': { useUsers: () => ({ users: [], createUser: async data => created.push(data) }) },
-    '../../hooks/restaurants/use.restaurant': { useRestaurants: () => ({ restaurants: [], createRestaurant: async data => created.push(data) }) },
+    '../../hooks/restaurants/use.restaurant': { useRestaurants: () => ({ restaurants: [], createRestaurant: async data => created.push(data), updateRestaurant: async data => updated.push(data) }) },
     '../../hooks/images/use.images.upload': { FILES_PATHS: imagePaths, useImagesUpload: () => ({ uploadFile: async (file, path) => { uploaded.push({ file, path }); return uploadUrl; } }) },
     '../../store/toast.store': { useToastStore: selector => selector({ addToast: (...args) => toasts.push(args) }) },
     '../../store/auth.store': { useAuthStore: selector => selector({ user: actor }) },
@@ -820,7 +821,7 @@ function onboardingForm(file, { actor, activeRestaurant = null, uploadUrl = 'htt
   const field = label => nodes(tree).find(node => node.props?.label === label);
   const change = (label, value) => { field(label).props.onChange({ target: { value } }); render(); };
   render();
-  return { render, nodes: () => nodes(tree), field, change, created, uploaded, toasts, get navigated() { return navigated; }, save: () => nodes(tree).find(node => node.type === 'AnatomyButton').props.onClick() };
+  return { render, nodes: () => nodes(tree), field, change, created, updated, uploaded, toasts, get navigated() { return navigated; }, save: () => nodes(tree).find(node => node.type === 'AnatomyButton').props.onClick() };
 }
 const superActor = { role: { name: 'super_admin' } };
 function fillUser(form) {
@@ -883,12 +884,36 @@ for (const price of ['$', '$$', '$$$', '$$$$']) {
   restaurantForm.render();
   assert.equal(restaurantForm.created.at(-1).priceRange, price);
 }
+const reservedRestaurantId = restaurantForm.created[0].id;
+assert.match(reservedRestaurantId, /^[a-f0-9-]{36}$/);
+assert.equal(restaurantForm.uploaded[0].path, `general/restaurants/${reservedRestaurantId}/images/logo`);
+assert.equal(restaurantForm.uploaded[1].path, `general/restaurants/${reservedRestaurantId}/images/banners`);
+const editingRestaurant = onboardingForm('src/pages/restaurants/RestaurantFormPage.tsx', { actor: superActor, params: { id: reservedRestaurantId } });
+fillRestaurant(editingRestaurant);
+editingRestaurant.change('restaurants.price_range', '$$');
+await editingRestaurant.save();
+assert.equal(editingRestaurant.uploaded[0].path, `general/restaurants/${reservedRestaurantId}/images/logo`);
+assert.equal(editingRestaurant.uploaded[1].path, `general/restaurants/${reservedRestaurantId}/images/banners`);
+assert.equal(editingRestaurant.updated[0].id, reservedRestaurantId);
+assert.equal(editingRestaurant.updated[0].data.id, undefined);
 const restaurantUploadFailure = onboardingForm('src/pages/restaurants/RestaurantFormPage.tsx', { actor: superActor, uploadUrl: null });
 fillRestaurant(restaurantUploadFailure);
 restaurantUploadFailure.change('restaurants.price_range', '$');
 await restaurantUploadFailure.save();
 assert.equal(restaurantUploadFailure.created.length, 0);
 assert.equal(restaurantUploadFailure.navigated, false);
+restaurantUploadFailure.render();
+await restaurantUploadFailure.save();
+assert.equal(restaurantUploadFailure.uploaded[0].path, restaurantUploadFailure.uploaded[1].path);
+const imageFolders = load('src/hooks/images/use.images.upload.ts', { react: {}, '../use.error.handler': {}, '../../service/images.service': {} }).FILES_PATHS;
+for (const [name, suffix] of Object.entries({ RestaurantsLogo: 'logo', RestaurantsBanner: 'banners', Products: 'products', RestaurantUsers: 'users', Drivers: 'drivers', RestaurantCoupons: 'coupons' })) {
+  assert.equal(imageFolders[name](reservedRestaurantId), `general/restaurants/${reservedRestaurantId}/images/${suffix}`);
+}
+assert.equal(imageFolders.RestaurantUsers(), 'general/users');
+assert.equal(imageFolders.RestaurantCoupons(), 'general/coupons');
+assert.throws(() => imageFolders.RestaurantsLogo(''));
+assert.throws(() => imageFolders.Products('../other'));
+console.log('PASS: every restaurant upload shares its restaurant ID root; new restaurant images and creation use the same reserved UUID, edits keep the stored ID, and retries keep the same folder');
 console.log('PASS: super admins create users with optional restaurant/images, restaurant admins retain session scope, failed uploads abort saving, and prices require an explicit selection matching the API');
 
 const manualPayments = load('src/service/manual-payments.service.ts', { './api/axiosClient': axiosModule }).manualPaymentsService;

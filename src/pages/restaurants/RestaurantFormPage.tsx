@@ -33,6 +33,8 @@ const RestaurantFormPage: React.FC = () => {
   const { goBack } = useAppNavigation();
   const { id } = useParams<{ id: string }>();
   const isEditMode = Boolean(id);
+  const [newRestaurantId] = useState(() => crypto.randomUUID());
+  const imageRestaurantId = id || newRestaurantId;
 
   const { 
     createRestaurant, 
@@ -155,7 +157,7 @@ const RestaurantFormPage: React.FC = () => {
     let finalHeroUrl = heroPreview || "";
 
     if (logoFile != null && !isLogoUploaded) {
-      const url = await uploadFile(logoFile, FILES_PATHS.RestaurantsLogo);
+      const url = await uploadFile(logoFile, FILES_PATHS.RestaurantsLogo(imageRestaurantId));
       if (!url) return;
       finalLogoUrl = url;
       setLogoPreview(url);
@@ -163,7 +165,7 @@ const RestaurantFormPage: React.FC = () => {
     }
     
     if (heroFile != null && !isBannerUploaded) {
-      const url = await uploadFile(heroFile, FILES_PATHS.RestaurantsBanner);
+      const url = await uploadFile(heroFile, FILES_PATHS.RestaurantsBanner(imageRestaurantId));
       if (!url) return;
       finalHeroUrl = url;
       setHeroPreview(url);
@@ -193,7 +195,7 @@ const RestaurantFormPage: React.FC = () => {
             addToast(t('images.required_image'),"error");
             return;
         }
-        const payload: CreateRestaurantDto = payloadBase;
+        const payload: CreateRestaurantDto = { ...payloadBase, id: newRestaurantId };
         await createRestaurant(payload);
       }
       goBack();
