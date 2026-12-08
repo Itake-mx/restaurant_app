@@ -44,6 +44,7 @@ const PaymentRefreshPage = lazy(() =>
 );
 const PrivacyNoticePage = lazy(() => import("./pages/privacy/PrivacyNoticePage"));
 const DeleteAccountPage = lazy(() => import('./pages/account/DeleteAccountPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const SupportPage = lazy(() => import('./pages/support/SupportPage'));
 const SupportDetailPage = lazy(() => import('./pages/support/SupportDetailPage'));
 
@@ -72,6 +73,7 @@ function App() {
 
         <Route element={<GuestGuard />}>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
 
         <Route element={<RoleGuard allowedRoles={[ROLES.SUPER_ADMIN]} />}>

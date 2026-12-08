@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useDeviceInfo } from '../../hooks/device/use.device';
 import BrandLogo from '../../components/common/BrandLogo';
 import { APP_NAME, BRAND_ASSETS } from '../../config/brand';
+import { Link } from 'react-router-dom';
 
 
 const LoginPage: React.FC = () => {
@@ -92,9 +93,9 @@ const LoginPage: React.FC = () => {
             />
 
             <div className="w-full flex justify-start">
-              <AnatomyText.Link>
+              <Link to="/forgot-password" className="text-sm font-semibold text-primary hover:underline">
                 {t('forms.forgot_password')} 
-              </AnatomyText.Link>
+              </Link>
             </div>
 
             <AnatomyButton 
