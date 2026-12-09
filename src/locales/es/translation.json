@@ -1,4 +1,27 @@
 {
+  "profile": {
+    "title": "Perfil",
+    "open_menu": "Abrir opciones de cuenta",
+    "editable_help": "Puedes modificar tu nombre, apellidos y contraseña. Los demás datos son de solo lectura.",
+    "readonly": "Datos de la cuenta · Solo lectura",
+    "id": "ID de usuario",
+    "username": "Usuario",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "role": "Rol",
+    "status": "Estado",
+    "restaurant": "Restaurante",
+    "not_set": "Sin registrar",
+    "name_error": "Ingresa un nombre válido de hasta 100 caracteres.",
+    "current_password": "Contraseña actual",
+    "password_optional": "Deja los campos de contraseña vacíos para conservarla. Si la cambias, tendrás que iniciar sesión nuevamente.",
+    "password_help": "Usa entre 8 y 72 caracteres, con mayúscula, minúscula y al menos un número o símbolo.",
+    "password_saved": "Perfil guardado y contraseña actualizada. Inicia sesión con tu nueva contraseña.",
+    "saved": "Perfil actualizado.",
+    "loading": "Cargando tu perfil…",
+    "load_error": "No pudimos cargar tu perfil. Inténtalo nuevamente.",
+    "retry": "Reintentar"
+  },
   "password_recovery": {
     "identifier": "Usuario o teléfono (si compartes correo)",
     "identifier_help": "Si varias cuentas usan el mismo correo, indica tu usuario o teléfono registrado. Si el teléfono también se comparte, utiliza el usuario.",

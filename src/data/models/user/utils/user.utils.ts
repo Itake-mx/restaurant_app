@@ -9,7 +9,7 @@ export const ROLES = {
 
 export const getUserDisplayName = (user: User | null): string => {
   if (!user) return '';
-  return user.firstName + ' ' + user.lastName || user.username || user.email || 'Usuario';
+  return [user.firstName, user.lastName].map(name => name?.trim()).filter(Boolean).join(' ') || user.username || user.email || 'Usuario';
 };
 
 export const isSuperAdmin = (user: User | null): boolean => {

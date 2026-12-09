@@ -1,4 +1,27 @@
 {
+  "profile": {
+    "title": "Profile",
+    "open_menu": "Open account options",
+    "editable_help": "You can edit your first name, last name and password. All other details are read only.",
+    "readonly": "Account details · Read only",
+    "id": "User ID",
+    "username": "Username",
+    "email": "Email address",
+    "phone": "Phone",
+    "role": "Role",
+    "status": "Status",
+    "restaurant": "Restaurant",
+    "not_set": "Not set",
+    "name_error": "Enter a valid name up to 100 characters.",
+    "current_password": "Current password",
+    "password_optional": "Leave the password fields empty to keep your password. Changing it requires signing in again.",
+    "password_help": "Use 8 to 72 characters, including uppercase, lowercase and at least one number or symbol.",
+    "password_saved": "Profile saved and password updated. Sign in with your new password.",
+    "saved": "Profile updated.",
+    "loading": "Loading your profile…",
+    "load_error": "We could not load your profile. Try again.",
+    "retry": "Try again"
+  },
   "password_recovery": {
     "identifier": "Username or phone (for shared email)",
     "identifier_help": "If several accounts share an email, enter your registered username or phone. If the phone is also shared, use your username.",
