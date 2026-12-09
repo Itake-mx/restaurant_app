@@ -1,4 +1,15 @@
 {
+  "sidebar": {
+    "summary": "Overview",
+    "operations": "Operations",
+    "menu": "My menu",
+    "promotions": "Promotions",
+    "team": "Team",
+    "restaurant": "My restaurant",
+    "extras": "Extras and options",
+    "settings": "Restaurant information",
+    "cuisines": "Cuisine types"
+  },
   "profile": {
     "title": "Profile",
     "open_menu": "Open account options",
