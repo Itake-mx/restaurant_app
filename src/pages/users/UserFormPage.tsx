@@ -274,6 +274,7 @@ const hasLoadedData = useRef(false);
                   type="email"
                   placeholder="juan@email.com"
                   value={email}
+                  helperText={canChooseRestaurant ? t('users.shared_email_help') : undefined}
                   onChange={(e) => setEmail(e.target.value)}
                   error={fieldErrors.email}
                 />

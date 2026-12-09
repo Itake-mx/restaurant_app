@@ -1,5 +1,7 @@
 {
   "password_recovery": {
+    "identifier": "Username or phone (for shared email)",
+    "identifier_help": "If several accounts share an email, enter your registered username or phone. If the phone is also shared, use your username.",
     "title": "Reset password",
     "intro": "Enter the email registered to your account to request a recovery code.",
     "email": "Registered email",
@@ -386,6 +388,7 @@
     "error_invalid_format": "Invalid format. Use: {{formats}}"
   },
   "users": {
+    "shared_email_help": "As super admin you can use an email already assigned to other accounts. Username and phone validation still applies.",
     "validation_username": "Username must have at least 4 characters.",
     "remove_image": "Remove image",
     "user_id": "User ID (read only)",

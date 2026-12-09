@@ -44,10 +44,17 @@ async function post<T>(
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 export const passwordRecoveryService = {
-  async requestCode(email: string, signal?: AbortSignal): Promise<void> {
+  async requestCode(
+    email: string,
+    signal?: AbortSignal,
+    identifier?: string,
+  ): Promise<void> {
     const result = await post<{ status: string }>(
       "forgot-password",
-      { email: normalizeEmail(email) },
+      {
+        email: normalizeEmail(email),
+        ...(identifier?.trim() ? { identifier: identifier.trim() } : {}),
+      },
       signal,
     );
     if (result.status !== "OK") throw new PasswordRecoveryError(502);
@@ -57,10 +64,15 @@ export const passwordRecoveryService = {
     email: string,
     code: string,
     signal?: AbortSignal,
+    identifier?: string,
   ): Promise<void> {
     const result = await post<{ valid: boolean; status: string }>(
       "validate-code",
-      { email: normalizeEmail(email), code },
+      {
+        email: normalizeEmail(email),
+        code,
+        ...(identifier?.trim() ? { identifier: identifier.trim() } : {}),
+      },
       signal,
     );
     if (result.valid !== true || result.status !== "OK")
@@ -72,10 +84,16 @@ export const passwordRecoveryService = {
     code: string,
     newPassword: string,
     signal?: AbortSignal,
+    identifier?: string,
   ): Promise<void> {
     const result = await post<{ status: string }>(
       "reset-password",
-      { email: normalizeEmail(email), code, newPassword },
+      {
+        email: normalizeEmail(email),
+        code,
+        newPassword,
+        ...(identifier?.trim() ? { identifier: identifier.trim() } : {}),
+      },
       signal,
     );
     if (result.status !== "OK") throw new PasswordRecoveryError(502);

@@ -1,5 +1,7 @@
 {
   "password_recovery": {
+    "identifier": "Usuario o teléfono (si compartes correo)",
+    "identifier_help": "Si varias cuentas usan el mismo correo, indica tu usuario o teléfono registrado. Si el teléfono también se comparte, utiliza el usuario.",
     "title": "Recuperar contraseña",
     "intro": "Ingresa el correo registrado en tu cuenta para solicitar un código de recuperación.",
     "email": "Correo registrado",
@@ -412,6 +414,7 @@
     "validate_fields": "La fecha o el horario no es válido", "currently_closed": "Cerrado actualmente"
   },
   "users": {
+    "shared_email_help": "Como super admin puedes usar un correo que ya pertenece a otras cuentas. El usuario y el teléfono conservan sus validaciones.",
     "validation_username": "El nombre de usuario debe tener al menos 4 caracteres.",
     "remove_image": "Quitar imagen",
     "user_id": "ID del usuario (no editable)",

@@ -25,6 +25,7 @@ export default function ForgotPasswordPage() {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -104,7 +105,7 @@ export default function ForgotPasswordPage() {
     }
     const normalized = email.trim().toLowerCase();
     void run(async (signal) => {
-      await passwordRecoveryService.requestCode(normalized, signal);
+      await passwordRecoveryService.requestCode(normalized, signal, identifier);
       setEmail(normalized);
       setCode("");
       setPassword("");
@@ -129,7 +130,12 @@ export default function ForgotPasswordPage() {
     }
     if (step === "code") {
       void run(async (signal) => {
-        await passwordRecoveryService.validateCode(email, code, signal);
+        await passwordRecoveryService.validateCode(
+          email,
+          code,
+          signal,
+          identifier,
+        );
         setFieldErrors({});
         setStep("password");
       });
@@ -150,11 +156,13 @@ export default function ForgotPasswordPage() {
         code,
         password,
         signal,
+        identifier,
       );
       setCode("");
       setPassword("");
       setConfirmation("");
       setEmail("");
+      setIdentifier("");
       setStep("done");
     });
   };
@@ -254,6 +262,19 @@ export default function ForgotPasswordPage() {
                       onChange={(event) => {
                         setEmail(event.target.value);
                         setFieldErrors({});
+                        setError("");
+                      }}
+                    />
+                  )}
+                  {step === "email" && (
+                    <AnatomyTextField
+                      label={t("password_recovery.identifier")}
+                      helperText={t("password_recovery.identifier_help")}
+                      value={identifier}
+                      autoComplete="username"
+                      maxLength={50}
+                      onChange={(event) => {
+                        setIdentifier(event.target.value);
                         setError("");
                       }}
                     />

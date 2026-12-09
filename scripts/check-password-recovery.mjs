@@ -114,3 +114,17 @@ await assert.rejects(
 console.log(
   "PASS: password recovery uses existing endpoints, normalizes email, preserves password/code bytes, excludes session credentials and rejects failed or malformed responses (no UI tests)",
 );
+
+// Shared email recovery binds every step to the same explicit account selector.
+failure = undefined;
+payload = { data: { status: 'OK' } };
+await service.requestCode(' SHARED@Example.Test ', signal, ' manager-one ');
+payload = { data: { valid: true, status: 'OK' } };
+await service.validateCode('shared@example.test', '0123', signal, ' manager-one ');
+payload = { data: { status: 'OK' } };
+await service.resetPassword('shared@example.test', '0123', 'NewPassword1!', signal, ' manager-one ');
+for (const { url, options } of requests.slice(-3)) {
+  assert.equal(JSON.parse(options.body).identifier, 'manager-one');
+  assert.doesNotMatch(url, /manager-one/);
+}
+console.log('PASS: shared email selector stays in POST bodies throughout request, verification and reset');
