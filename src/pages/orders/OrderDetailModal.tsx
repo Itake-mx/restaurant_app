@@ -388,7 +388,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   </div>
                 </div>
                 <div>
-                  {order.status == OrderStatus.INCOMPLETE_PAYMENT && order.incompletePaymentAmount && (
+                  {order.status === OrderStatus.INCOMPLETE_PAYMENT && order.incompletePaymentAmount != null && (
                     <div className="flex flex-col p-2 gap-2">
                       <AnatomyTag variant="error">
                         {t("orders.incomplete_payment")}
