@@ -5,7 +5,6 @@ import { Mail, RefreshCw } from "lucide-react";
 import AnatomyButton from "../../../components/anatomy/AnatomyButton";
 import AnatomyTextField from "../../../components/anatomy/AnatomyTextField";
 import { queryKeys } from "../../../config/query.keys";
-import type { Restaurant } from "../../../data/models/restaurant/restaurant";
 import {
   manualPaymentsService,
   type CreateManualPayment,
@@ -21,7 +20,12 @@ export default function RestaurantPayments({
   restaurant,
   onClose,
 }: {
-  restaurant: Restaurant;
+  restaurant: {
+    id: string;
+    name: string;
+    email?: string | null;
+    user?: { email?: string | null };
+  };
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -72,6 +76,7 @@ export default function RestaurantPayments({
         }),
       }),
       client.invalidateQueries({ queryKey: queryKeys.restaurants.all }),
+      client.invalidateQueries({ queryKey: ["system-health", "payments"] }),
     ]);
   };
   const saved = (request: ManualPaymentRequest) => {

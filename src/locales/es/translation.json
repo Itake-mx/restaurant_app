@@ -1044,6 +1044,26 @@
       "resolved": "Resuelto",
       "cancelled": "Cancelado"
     },
+    "payments": {
+      "title": "Payments",
+      "total_due": "Total de comisiones por cobrar",
+      "total_help": "Total global de todos los restaurantes, independiente de la búsqueda y paginación.",
+      "restaurants": "Restaurantes",
+      "all_restaurants_help": "Incluye restaurantes activos e inactivos.",
+      "outstanding": "Restaurantes con adeudo",
+      "balance_help": "Saldo actual de la plataforma; no depende de un filtro de fechas.",
+      "description": "Consulta las comisiones pendientes y administra los correos de depósito desde el mismo modal de pagos de restaurantes.",
+      "search": "Buscar restaurante",
+      "search_placeholder": "Nombre o correo electrónico",
+      "balance_filter": "Saldo",
+      "all": "Todos los restaurantes",
+      "only_outstanding": "Solo con adeudo",
+      "empty": "No hay restaurantes para estos filtros.",
+      "no_email": "Sin correo configurado",
+      "restaurant_due": "Comisión pendiente",
+      "no_debt": "Sin adeudo pendiente",
+      "manage": "Pagos y correo de depósito"
+    },
     "states": {
       "accepted": "Envío aceptado",
       "delivered": "Entregado",

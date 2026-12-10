@@ -1,19 +1,25 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { Activity, Bell, MessageSquare, RefreshCw } from "lucide-react";
+import { Activity, Bell, MessageSquare, RefreshCw, Wallet } from "lucide-react";
 import AnatomyButton from "../../components/anatomy/AnatomyButton";
 import BasePageLayout from "../../components/layout/BaseLayout";
 import { systemHealthService } from "../../service/system-health.service";
 import { card, useSystemHealthAccess } from "./health.shared";
 import OtpHealthPanel from "./OtpHealthPanel";
 import PushHealthPanel from "./PushHealthPanel";
+import PaymentsHealthPanel from "./PaymentsHealthPanel";
 export default function SystemHealthPage() {
   const { t } = useTranslation();
   const allowed = useSystemHealthAccess();
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const push = params.get("section") === "push";
+  const section =
+    params.get("section") === "payments"
+      ? "payments"
+      : params.get("section") === "push"
+        ? "push"
+        : "otp";
   const summary = useQuery({
     queryKey: ["system-health", "summary"],
     queryFn: ({ signal }) => systemHealthService.summary(signal),
@@ -28,7 +34,9 @@ export default function SystemHealthPage() {
         <AnatomyButton
           variant="secondary"
           isLoading={summary.isFetching}
-          onClick={() => void client.invalidateQueries({ queryKey: ['system-health'] })}
+          onClick={() =>
+            void client.invalidateQueries({ queryKey: ["system-health"] })
+          }
         >
           <RefreshCw className="mr-2 h-4 w-4" />
           {t("health.refresh")}
@@ -107,23 +115,37 @@ export default function SystemHealthPage() {
         </p>
         <nav className="flex flex-wrap gap-2" aria-label={t("health.sections")}>
           <AnatomyButton
-            aria-pressed={!push}
-            variant={push ? "secondary" : "primary"}
+            aria-pressed={section === "otp"}
+            variant={section === "otp" ? "primary" : "secondary"}
             onClick={() => setParams({ section: "otp" })}
           >
             <MessageSquare className="mr-2 h-4 w-4" />
             OTP / SMS
           </AnatomyButton>
           <AnatomyButton
-            aria-pressed={push}
-            variant={push ? "primary" : "secondary"}
+            aria-pressed={section === "push"}
+            variant={section === "push" ? "primary" : "secondary"}
             onClick={() => setParams({ section: "push" })}
           >
             <Bell className="mr-2 h-4 w-4" />
             {t("health.push_title")}
           </AnatomyButton>
+          <AnatomyButton
+            aria-pressed={section === "payments"}
+            variant={section === "payments" ? "primary" : "secondary"}
+            onClick={() => setParams({ section: "payments" })}
+          >
+            <Wallet className="mr-2 h-4 w-4" />
+            {t("health.payments.title")}
+          </AnatomyButton>
         </nav>
-        {push ? <PushHealthPanel /> : <OtpHealthPanel />}
+        {section === "payments" ? (
+          <PaymentsHealthPanel />
+        ) : section === "push" ? (
+          <PushHealthPanel />
+        ) : (
+          <OtpHealthPanel />
+        )}
       </div>
     </BasePageLayout>
   );

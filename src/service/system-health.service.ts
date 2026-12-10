@@ -96,6 +96,30 @@ export interface PushPayload {
   body: string;
   priority: "normal" | "high";
 }
+export interface HealthPaymentRestaurant {
+  id: string;
+  name: string;
+  email: string | null;
+  ownerEmail: string | null;
+  logoUrl: string | null;
+  status: string;
+  debtAmount: number;
+  updatedAt: string;
+}
+export interface HealthPaymentsFilters {
+  page: number;
+  limit: number;
+  search?: string;
+  balance?: "all" | "outstanding";
+}
+export interface HealthPaymentsPage extends HealthPage<HealthPaymentRestaurant> {
+  currency: "MXN";
+  totals: {
+    totalDebt: number;
+    restaurantsCount: number;
+    outstandingCount: number;
+  };
+}
 const base = "/admin/system-health";
 async function get<T>(path: string, params?: object, signal?: AbortSignal) {
   return (
@@ -106,6 +130,8 @@ async function get<T>(path: string, params?: object, signal?: AbortSignal) {
   ).data;
 }
 export const systemHealthService = {
+  payments: (filters: HealthPaymentsFilters, signal?: AbortSignal) =>
+    get<HealthPaymentsPage>("/payments", filters, signal),
   summary: (signal?: AbortSignal) =>
     get<HealthSummary>("/summary", undefined, signal),
   otpList: (filters: OtpFilters, signal?: AbortSignal) =>

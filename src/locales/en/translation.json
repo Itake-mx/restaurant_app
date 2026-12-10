@@ -1202,6 +1202,26 @@
       "resolved": "Resolved",
       "cancelled": "Cancelled"
     },
+    "payments": {
+      "title": "Payments",
+      "total_due": "Total commissions receivable",
+      "total_help": "Global total for all restaurants, independent of search and pagination.",
+      "restaurants": "Restaurants",
+      "all_restaurants_help": "Includes active and inactive restaurants.",
+      "outstanding": "Restaurants with outstanding debt",
+      "balance_help": "Current platform balance; independent of date filters.",
+      "description": "Review outstanding commissions and manage deposit emails using the existing restaurant payments dialog.",
+      "search": "Find restaurant",
+      "search_placeholder": "Name or email address",
+      "balance_filter": "Balance",
+      "all": "All restaurants",
+      "only_outstanding": "With outstanding debt",
+      "empty": "No restaurants match these filters.",
+      "no_email": "No email configured",
+      "restaurant_due": "Outstanding commission",
+      "no_debt": "No outstanding debt",
+      "manage": "Payments and deposit email"
+    },
     "states": {
       "accepted": "Send accepted",
       "delivered": "Delivered",
