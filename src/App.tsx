@@ -47,6 +47,8 @@ const DeleteAccountPage = lazy(() => import('./pages/account/DeleteAccountPage')
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const SupportPage = lazy(() => import('./pages/support/SupportPage'));
 const SupportDetailPage = lazy(() => import('./pages/support/SupportDetailPage'));
+const SystemHealthPage = lazy(() => import('./pages/systemHealth/SystemHealthPage'));
+const OtpHealthDetailPage = lazy(() => import('./pages/systemHealth/OtpHealthDetailPage'));
 
 function App() {
   return (
@@ -79,6 +81,8 @@ function App() {
         <Route element={<RoleGuard allowedRoles={[ROLES.SUPER_ADMIN]} />}>
           <Route path="/admin" element={<DashboardLayout />}>
             <Route element={<SystemScopeGuard />}>
+              <Route path="system-health" element={<SystemHealthPage />} />
+              <Route path="system-health/otp/:id" element={<OtpHealthDetailPage />} />
               <Route path="help-feedback" element={<SupportPage />} />
               <Route path="help-feedback/:id" element={<SupportDetailPage />} />
             </Route>

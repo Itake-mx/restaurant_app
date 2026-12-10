@@ -14,6 +14,7 @@ import {
   Club,
   ChartArea,
   LifeBuoy,
+  Activity,
 } from "lucide-react";
 import { Routes } from "./routes";
 
@@ -29,6 +30,7 @@ export type UserRole = (typeof ROLES)[keyof typeof ROLES];
 // 2. DEFINE MENU ITEMS (Centralized)
 const MENUS = {
   GLOBAL: [
+    { label: 'Health System', labelKey: 'health.title', path: '/admin/system-health', icon: Activity },
     { label: 'Help/feedback', labelKey: 'support.title', path: '/admin/help-feedback', icon: LifeBuoy },
     {
       label: "Restaurants",
