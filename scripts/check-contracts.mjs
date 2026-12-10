@@ -1135,3 +1135,41 @@ wizard.render();
 assert.deepEqual(wizard.calls, ['code', 'verify', 'verified-proof']);
 assert.ok(wizard.find(node => node.props?.role === 'status'));
 console.log('PASS: super admin creation allows every role; public deletion isolates session credentials and requires valid identity, OTP, acknowledgement and a final modal before deletion');
+
+const healthNavigation = load('src/components/layout/sidebar-navigation.ts', {
+  '../../config/roles': supportRoles,
+});
+const navigationPaths = navigation => [
+  ...navigation.direct.map(link => link.path),
+  ...navigation.groups.flatMap(group => group.entries.flatMap(entry => entry.kind === 'link' ? [entry.link.path] : [])),
+];
+for (const role of ['super_admin', 'restaurant_admin', 'restaurant_manager']) {
+  for (const scoped of [false, true]) {
+    const navigation = healthNavigation.getSidebarNavigation(role, scoped);
+    const expected = supportRoles.getMenuForRole(role, scoped).map(link => link.path).sort();
+    assert.equal(JSON.stringify(navigationPaths(navigation).sort()), JSON.stringify(expected));
+    assert.equal(new Set(navigationPaths(navigation)).size, expected.length);
+    assert.equal(navigationPaths(navigation).some(path => path.startsWith('/admin/system-health')), role === 'super_admin' && !scoped);
+  }
+}
+const systemHealthNavigation = healthNavigation.getSidebarNavigation('super_admin', false);
+assert.equal(JSON.stringify(systemHealthNavigation.groups.map(group => group.id)), JSON.stringify(['platform', 'health', 'assistance']));
+assert.equal(systemHealthNavigation.groups.find(group => group.id === 'health').entries.length, 5);
+assert.equal(healthNavigation.getActiveSidebarPath(systemHealthNavigation, '/admin/system-health/otp/case-id'), '/admin/system-health/otp');
+assert.equal(healthNavigation.getActiveSidebarPath(systemHealthNavigation, '/admin/system-health/email-templates'), '/admin/system-health/email-templates');
+const templateRequests = [];
+axiosClient.defaults.adapter = async config => {
+  templateRequests.push(config);
+  return { data: { data: { status: 'accepted' } }, status: 200, statusText: 'OK', headers: {}, config };
+};
+const templateService = load('src/service/email-templates.service.ts', { './api/axiosClient': axiosModule }).emailTemplatesService;
+await templateService.catalog(signal);
+assert.equal(templateRequests[0].url, '/admin/system-health/email-templates');
+assert.equal(templateRequests[0].signal, signal);
+await templateService.send({ email: ' qa@example.test ', template: 'reset_password', fields: { code: '0037' }, to: 'forged@example.test', html: '<script>bad</script>' });
+assert.deepEqual(JSON.parse(templateRequests[1].data), { email: 'qa@example.test', template: 'reset_password', fields: { code: '0037' } });
+const systemHealthRoutes = readFileSync('src/App.tsx', 'utf8');
+for (const suffix of ['otp', 'push', 'payments', 'email-templates']) {
+  assert.match(systemHealthRoutes, new RegExp(`<Route element={<SystemScopeGuard\\s*\\/>}>[\\s\\S]*?path="system-health/${suffix}"[\\s\\S]*?<\\/Route>`));
+}
+console.log('PASS: system navigation groups every granted destination once, isolates health pages to super admin scope, selects nested OTP routes correctly, and template delivery allowlists its payload and preserves leading-zero codes');

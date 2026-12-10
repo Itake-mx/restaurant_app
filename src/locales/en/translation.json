@@ -1,5 +1,7 @@
 {
   "sidebar": {
+    "platform": "Administration",
+    "assistance": "Support",
     "summary": "Overview",
     "operations": "Operations",
     "menu": "My menu",
@@ -1221,6 +1223,58 @@
       "restaurant_due": "Outstanding commission",
       "no_debt": "No outstanding debt",
       "manage": "Payments and deposit email"
+    },
+    "email": {
+      "title": "Template Email",
+      "description": "Test each email template with custom data and a chosen recipient. System administrators only.",
+      "recipient": "Test recipient email",
+      "template_data": "Template data",
+      "optional": "optional",
+      "select_value": "Select an option",
+      "code_help": "Four-digit test code. It is not stored and cannot recover an account.",
+      "date_help": "Local time on this computer; the email displays the date in Mexico City time.",
+      "test_notice": "The email will be marked as a TEST. It does not create accounts, support requests, recovery codes or payments. Use test data.",
+      "send": "Send test template",
+      "transport_error": "Unable to confirm the result. Check the inbox before resending: the email may already have been sent.",
+      "accepted": "Email accepted by the SMTP server.",
+      "failed": "The server did not confirm the template send.",
+      "delivery_notice": "SMTP acceptance does not confirm inbox delivery. Also check spam.",
+      "another": "Prepare another send",
+      "choose_template": "Email template",
+      "select_template": "Select a template",
+      "select_help": "Choose a template to see the data it needs. App name, logo and year come from the service configuration.",
+      "templates": {
+        "welcome": "Welcome",
+        "reset_password": "Password recovery",
+        "support_request": "Support request · Customer / Courier",
+        "restaurant_payment": "Deposit instructions · Restaurant"
+      },
+      "descriptions": {
+        "welcome": "Welcome email with the recipient name.",
+        "reset_password": "Email with a fictitious code to review the recovery template.",
+        "support_request": "Internal support alert. Choose customer or courier and fill in the request context.",
+        "restaurant_payment": "Deposit notice with restaurant, account, holder, amount and a test reference."
+      },
+      "fields": {
+        "name": "Name",
+        "code": "Test code",
+        "audience": "Support profile",
+        "referenceCode": "Test reference",
+        "createdAt": "Request date",
+        "customerId": "Customer or courier reference",
+        "contactEmail": "Contact email for replies",
+        "phone": "Contact phone",
+        "message": "Support message",
+        "platform": "Platform (iOS / Android)",
+        "osVersion": "Operating system version",
+        "appVersion": "App version",
+        "buildNumber": "Build number",
+        "deviceModel": "Device model",
+        "restaurantName": "Restaurant name",
+        "accountNumber": "Test bank account or CLABE",
+        "accountHolder": "Account holder",
+        "amount": "Test amount (MXN)"
+      }
     },
     "states": {
       "accepted": "Send accepted",

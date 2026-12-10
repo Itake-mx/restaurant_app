@@ -49,6 +49,10 @@ const SupportPage = lazy(() => import('./pages/support/SupportPage'));
 const SupportDetailPage = lazy(() => import('./pages/support/SupportDetailPage'));
 const SystemHealthPage = lazy(() => import('./pages/systemHealth/SystemHealthPage'));
 const OtpHealthDetailPage = lazy(() => import('./pages/systemHealth/OtpHealthDetailPage'));
+const OtpHealthPage = lazy(() => import('./pages/systemHealth/HealthSectionPages').then(module => ({default:module.OtpHealthPage})));
+const PushHealthPage = lazy(() => import('./pages/systemHealth/HealthSectionPages').then(module => ({default:module.PushHealthPage})));
+const PaymentsHealthPage = lazy(() => import('./pages/systemHealth/HealthSectionPages').then(module => ({default:module.PaymentsHealthPage})));
+const EmailTemplatesPage = lazy(() => import('./pages/systemHealth/EmailTemplatesPage'));
 
 function App() {
   return (
@@ -82,6 +86,10 @@ function App() {
           <Route path="/admin" element={<DashboardLayout />}>
             <Route element={<SystemScopeGuard />}>
               <Route path="system-health" element={<SystemHealthPage />} />
+              <Route path="system-health/otp" element={<OtpHealthPage />} />
+              <Route path="system-health/push" element={<PushHealthPage />} />
+              <Route path="system-health/payments" element={<PaymentsHealthPage />} />
+              <Route path="system-health/email-templates" element={<EmailTemplatesPage />} />
               <Route path="system-health/otp/:id" element={<OtpHealthDetailPage />} />
               <Route path="help-feedback" element={<SupportPage />} />
               <Route path="help-feedback/:id" element={<SupportDetailPage />} />

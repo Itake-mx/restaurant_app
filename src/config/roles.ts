@@ -15,6 +15,10 @@ import {
   ChartArea,
   LifeBuoy,
   Activity,
+  Bell,
+  Mail,
+  MessageSquare,
+  Wallet,
 } from "lucide-react";
 import { Routes } from "./routes";
 
@@ -30,7 +34,11 @@ export type UserRole = (typeof ROLES)[keyof typeof ROLES];
 // 2. DEFINE MENU ITEMS (Centralized)
 const MENUS = {
   GLOBAL: [
-    { label: 'Health System', labelKey: 'health.title', path: '/admin/system-health', icon: Activity },
+    { label: 'Overview', labelKey: 'sidebar.summary', path: '/admin/system-health', icon: Activity },
+    { label: 'OTP / SMS', labelKey: 'health.otp_title', path: '/admin/system-health/otp', icon: MessageSquare },
+    { label: 'Push notifications', labelKey: 'health.push_title', path: '/admin/system-health/push', icon: Bell },
+    { label: 'Payments', labelKey: 'health.payments.title', path: '/admin/system-health/payments', icon: Wallet },
+    { label: 'Template Email', labelKey: 'health.email.title', path: '/admin/system-health/email-templates', icon: Mail },
     { label: 'Help/feedback', labelKey: 'support.title', path: '/admin/help-feedback', icon: LifeBuoy },
     {
       label: "Restaurants",

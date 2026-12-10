@@ -164,7 +164,7 @@ export default function OtpHealthDetailPage() {
       headerActions={
         <Link
           className="font-semibold text-primary underline"
-          to="/admin/system-health"
+          to="/admin/system-health/otp"
         >
           {t("health.back")}
         </Link>

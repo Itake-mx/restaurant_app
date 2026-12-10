@@ -183,7 +183,9 @@ export default function OtpHealthPanel() {
                     <div>
                       <dt className="mb-1 text-text-muted">WhatsApp</dt>
                       <dd className="flex flex-wrap gap-1">
-                        {whatsapp && <HealthState value={whatsapp.sendStatus} />}
+                        {whatsapp && (
+                          <HealthState value={whatsapp.sendStatus} />
+                        )}
                         <HealthState
                           value={
                             whatsapp

@@ -1,5 +1,7 @@
 {
   "sidebar": {
+    "platform": "Administración",
+    "assistance": "Soporte",
     "summary": "Resumen",
     "operations": "Operación",
     "menu": "Mi menú",
@@ -1063,6 +1065,58 @@
       "restaurant_due": "Comisión pendiente",
       "no_debt": "Sin adeudo pendiente",
       "manage": "Pagos y correo de depósito"
+    },
+    "email": {
+      "title": "Template Email",
+      "description": "Prueba cada plantilla de correo con datos personalizados y un destinatario elegido. Solo para el administrador del sistema.",
+      "recipient": "Correo de destino de la prueba",
+      "template_data": "Datos de la plantilla",
+      "optional": "opcional",
+      "select_value": "Selecciona una opción",
+      "code_help": "Código de prueba de cuatro dígitos. No se registra ni permite recuperar una cuenta.",
+      "date_help": "Hora local de este equipo; el correo muestra la fecha en horario de Ciudad de México.",
+      "test_notice": "El correo se marcará como PRUEBA. No crea cuentas, solicitudes de soporte, códigos de recuperación ni pagos. Usa datos de prueba.",
+      "send": "Enviar plantilla de prueba",
+      "transport_error": "No se pudo confirmar el resultado. Antes de reenviar, revisa el buzón: el correo podría haberse enviado.",
+      "accepted": "Correo aceptado por el servidor SMTP.",
+      "failed": "El servidor no confirmó el envío de la plantilla.",
+      "delivery_notice": "La aceptación SMTP no confirma entrega en la bandeja de entrada. Revisa también spam.",
+      "another": "Preparar otro envío",
+      "choose_template": "Plantilla de correo",
+      "select_template": "Selecciona una plantilla",
+      "select_help": "Elige una plantilla para ver los datos que necesita. El nombre de la aplicación, el logo y el año se obtienen de la configuración del servicio.",
+      "templates": {
+        "welcome": "Bienvenida",
+        "reset_password": "Recuperación de contraseña",
+        "support_request": "Solicitud de soporte · Cliente / Repartidor",
+        "restaurant_payment": "Datos de depósito · Restaurante"
+      },
+      "descriptions": {
+        "welcome": "Correo de bienvenida con el nombre del destinatario.",
+        "reset_password": "Correo con un código ficticio para revisar la plantilla de recuperación.",
+        "support_request": "Aviso interno de soporte. Selecciona cliente o repartidor y completa el contexto de la solicitud.",
+        "restaurant_payment": "Aviso de depósito con restaurante, cuenta, titular, monto y referencia de prueba."
+      },
+      "fields": {
+        "name": "Nombre",
+        "code": "Código de prueba",
+        "audience": "Perfil de soporte",
+        "referenceCode": "Referencia / folio de prueba",
+        "createdAt": "Fecha de la solicitud",
+        "customerId": "Referencia del cliente o repartidor",
+        "contactEmail": "Correo de contacto para responder",
+        "phone": "Teléfono de contacto",
+        "message": "Mensaje de soporte",
+        "platform": "Plataforma (iOS / Android)",
+        "osVersion": "Versión del sistema operativo",
+        "appVersion": "Versión de la aplicación",
+        "buildNumber": "Número de compilación",
+        "deviceModel": "Modelo del dispositivo",
+        "restaurantName": "Nombre del restaurante",
+        "accountNumber": "Cuenta o CLABE de prueba",
+        "accountHolder": "Titular de la cuenta",
+        "amount": "Monto de prueba (MXN)"
+      }
     },
     "states": {
       "accepted": "Envío aceptado",

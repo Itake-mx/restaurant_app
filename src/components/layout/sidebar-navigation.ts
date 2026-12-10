@@ -4,6 +4,9 @@ import {
   TicketPercent,
   Users,
   Utensils,
+  Activity,
+  Building2,
+  LifeBuoy,
   type LucideIcon,
 } from "lucide-react";
 import { getMenuForRole, type UserRole } from "../../config/roles";
@@ -55,6 +58,32 @@ const restaurantGroups = [
     paths: ["/dashboard/schedule"],
   },
 ];
+const systemGroups = [
+  {
+    id: "platform",
+    labelKey: "sidebar.platform",
+    icon: Building2,
+    paths: ["/admin/restaurants", "/admin/users", "/admin/categories"],
+  },
+  {
+    id: "health",
+    labelKey: "health.title",
+    icon: Activity,
+    paths: [
+      "/admin/system-health",
+      "/admin/system-health/otp",
+      "/admin/system-health/push",
+      "/admin/system-health/payments",
+      "/admin/system-health/email-templates",
+    ],
+  },
+  {
+    id: "assistance",
+    labelKey: "sidebar.assistance",
+    icon: LifeBuoy,
+    paths: ["/admin/help-feedback"],
+  },
+];
 
 /** Group only destinations already granted by the existing role/context configuration. */
 export function getSidebarNavigation(
@@ -62,10 +91,11 @@ export function getSidebarNavigation(
   hasRestaurant: boolean,
 ): { direct: SidebarLink[]; groups: SidebarGroup[] } {
   const allowed = getMenuForRole(role, hasRestaurant);
-  if (!allowed.some((link) => link.path.startsWith("/dashboard/")))
-    return { direct: allowed, groups: [] };
+  const isRestaurant = allowed.some((link) =>
+    link.path.startsWith("/dashboard/"),
+  );
   const grouped = new Set<string>();
-  const groups = restaurantGroups
+  const groups = (isRestaurant ? restaurantGroups : systemGroups)
     .map((group) => {
       const entries: SidebarEntry[] = group.paths.flatMap((path) => {
         const link = allowed.find((item) => item.path === path);
