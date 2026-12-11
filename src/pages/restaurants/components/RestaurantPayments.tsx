@@ -256,37 +256,21 @@ export default function RestaurantPayments({
                   onChange={(event) => setAccountHolder(event.target.value)}
                   error={errors.accountHolder}
                 />
-                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                  <AnatomyTextField
-                    label={t("restaurant_billing.amount")}
-                    type="text"
-                    inputMode="decimal"
-                    maxLength={12}
-                    value={amount}
-                    placeholder={due.toFixed(2)}
-                    required
-                    onChange={(event) => {
-                      setAmount(event.target.value);
-                      setErrors((previous) => ({ ...previous, amount: "" }));
-                    }}
-                    error={errors.amount}
-                    helperText={t("restaurant_billing.amount_input_help")}
-                  />
-                  <output
-                    aria-live="polite"
-                    className="block rounded-control border border-border bg-surface-muted px-3 py-2 text-sm font-semibold"
-                  >
-                    {t("restaurant_billing.amount_preview")}:{" "}
-                    {parsePaymentAmount(amount) === null
-                      ? "—"
-                      : money(parsePaymentAmount(amount)!)}
-                  </output>
-                  <p className="text-xs text-text-muted sm:col-span-2">
-                    {t("restaurant_billing.amount_limit", {
-                      amount: money(due),
-                    })}
-                  </p>
-                </div>
+                <AnatomyTextField
+                  label={t("restaurant_billing.amount")}
+                  type="text"
+                  inputMode="decimal"
+                  maxLength={12}
+                  value={amount}
+                  placeholder={due.toFixed(2)}
+                  required
+                  onChange={(event) => {
+                    setAmount(event.target.value);
+                    setErrors((previous) => ({ ...previous, amount: "" }));
+                  }}
+                  error={errors.amount}
+                  helperText={t("restaurant_billing.amount_input_help")}
+                />
                 <AnatomyTextField
                   label={t("restaurant_billing.recipient")}
                   type="email"
@@ -296,6 +280,26 @@ export default function RestaurantPayments({
                   onChange={(event) => setRecipientEmail(event.target.value)}
                   error={errors.recipientEmail}
                 />
+                <div className="min-w-0 space-y-2 sm:col-span-2">
+                  <output
+                    aria-live="polite"
+                    className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-control border border-border bg-surface-muted px-4 py-3"
+                  >
+                    <span className="min-w-0 text-sm text-text-muted">
+                      {t("restaurant_billing.amount_preview")}
+                    </span>
+                    <span className="min-w-0 text-lg font-semibold [overflow-wrap:anywhere]">
+                      {parsePaymentAmount(amount) === null
+                        ? "—"
+                        : money(parsePaymentAmount(amount)!)}
+                    </span>
+                  </output>
+                  <p className="text-xs text-text-muted">
+                    {t("restaurant_billing.amount_limit", {
+                      amount: money(due),
+                    })}
+                  </p>
+                </div>
               </fieldset>
               <AnatomyButton
                 type="submit"
