@@ -1140,7 +1140,8 @@
         "CRASHLYTICS_CREDENTIAL_FAILED": "No se pudo autenticar con Firebase. Revisa las credenciales del proyecto correspondiente.",
         "CRASHLYTICS_API_DISABLED": "Firebase Crashlytics API está deshabilitada en este proyecto. Habilita firebasecrashlytics.googleapis.com en Google Cloud.",
         "CRASHLYTICS_ACCESS_DENIED": "Firebase rechazó el acceso. Revisa los permisos de Crashlytics de la cuenta de servicio de esta app.",
-        "CRASHLYTICS_APP_NOT_FOUND": "Firebase no encontró la app o el recurso solicitado. Revisa el App ID configurado.",
+        "CRASHLYTICS_REPORT_UNAVAILABLE": "Firebase aún no tiene un reporte disponible para esta app. Revisa el App ID y que Crashlytics haya recibido datos de esta app en el proyecto seleccionado. Esto no confirma que no existan errores.",
+      "CRASHLYTICS_APP_NOT_FOUND": "Firebase no encontró la app o el recurso solicitado. Revisa el App ID configurado.",
         "CRASHLYTICS_RATE_LIMITED": "Firebase limitó las consultas. Espera antes de volver a intentar.",
         "CRASHLYTICS_APP_SELECTION_REQUIRED": "Hay varias apps para esta plataforma. Configura el App ID de Crashlytics en el backend para elegir la correcta.",
         "CRASHLYTICS_UNAVAILABLE": "No se pudo completar la consulta o el cambio en Firebase. Actualiza para comprobar el estado antes de reintentar."

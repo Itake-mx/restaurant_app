@@ -1298,7 +1298,8 @@
         "CRASHLYTICS_CREDENTIAL_FAILED": "Firebase authentication failed. Check credentials for this project.",
         "CRASHLYTICS_API_DISABLED": "Firebase Crashlytics API is disabled for this project. Enable firebasecrashlytics.googleapis.com in Google Cloud.",
         "CRASHLYTICS_ACCESS_DENIED": "Firebase denied access. Check Crashlytics permissions for this app’s service account.",
-        "CRASHLYTICS_APP_NOT_FOUND": "Firebase could not find the app or requested resource. Check the configured App ID.",
+        "CRASHLYTICS_REPORT_UNAVAILABLE": "Firebase has no report available for this app yet. Check the App ID and whether Crashlytics has received app data in the selected project. This does not confirm that there are no errors.",
+      "CRASHLYTICS_APP_NOT_FOUND": "Firebase could not find the app or requested resource. Check the configured App ID.",
         "CRASHLYTICS_RATE_LIMITED": "Firebase rate-limited requests. Wait before trying again.",
         "CRASHLYTICS_APP_SELECTION_REQUIRED": "Multiple apps exist for this platform. Configure the backend Crashlytics App ID to select one.",
         "CRASHLYTICS_UNAVAILABLE": "Could not complete the Firebase query or change. Refresh to check the current state before retrying."
