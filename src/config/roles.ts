@@ -15,6 +15,7 @@ import {
   ChartArea,
   LifeBuoy,
   Activity,
+  Bug,
   Bell,
   Mail,
   MessageSquare,
@@ -38,6 +39,7 @@ const MENUS = {
     { label: 'OTP / SMS', labelKey: 'health.otp_title', path: '/admin/system-health/otp', icon: MessageSquare },
     { label: 'Push notifications', labelKey: 'health.push_title', path: '/admin/system-health/push', icon: Bell },
     { label: 'Payments', labelKey: 'health.payments.title', path: '/admin/system-health/payments', icon: Wallet },
+    { label: 'Crashlytics', labelKey: 'health.crash.title', path: '/admin/system-health/crashlytics', icon: Bug },
     { label: 'Template Email', labelKey: 'health.email.title', path: '/admin/system-health/email-templates', icon: Mail },
     { label: 'Help/feedback', labelKey: 'support.title', path: '/admin/help-feedback', icon: LifeBuoy },
     {

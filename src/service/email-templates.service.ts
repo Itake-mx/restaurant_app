@@ -22,6 +22,12 @@ export interface EmailTemplatePreview {
 export interface EmailPreviewResult {
   template: string;
   status: "accepted" | "failed";
+  failure?: {
+    code: string;
+    smtpCode?: string;
+    smtpResponseCode?: number;
+    requestId?: string;
+  };
 }
 const base = "/admin/system-health/email-templates";
 export const emailTemplatesService = {

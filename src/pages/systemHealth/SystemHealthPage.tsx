@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import {
   Activity,
+  Bug,
   Bell,
   Mail,
   MessageSquare,
@@ -119,6 +120,7 @@ export default function SystemHealthPage() {
           aria-label={t("health.sections")}
         >
           {[
+            {path: "crashlytics", title: t("health.crash.title"), description:t("health.crash.description"), icon:Bug},
             {
               path: "otp",
               title: t("health.otp_title"),

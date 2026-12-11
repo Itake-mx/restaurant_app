@@ -75,6 +75,7 @@ const systemGroups = [
       "/admin/system-health/push",
       "/admin/system-health/payments",
       "/admin/system-health/email-templates",
+      "/admin/system-health/crashlytics",
     ],
   },
   {

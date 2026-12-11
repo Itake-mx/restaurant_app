@@ -1154,7 +1154,7 @@ for (const role of ['super_admin', 'restaurant_admin', 'restaurant_manager']) {
 }
 const systemHealthNavigation = healthNavigation.getSidebarNavigation('super_admin', false);
 assert.equal(JSON.stringify(systemHealthNavigation.groups.map(group => group.id)), JSON.stringify(['platform', 'health', 'assistance']));
-assert.equal(systemHealthNavigation.groups.find(group => group.id === 'health').entries.length, 5);
+assert.equal(systemHealthNavigation.groups.find(group => group.id === 'health').entries.length, 6);
 assert.equal(healthNavigation.getActiveSidebarPath(systemHealthNavigation, '/admin/system-health/otp/case-id'), '/admin/system-health/otp');
 assert.equal(healthNavigation.getActiveSidebarPath(systemHealthNavigation, '/admin/system-health/email-templates'), '/admin/system-health/email-templates');
 const templateRequests = [];
@@ -1169,7 +1169,36 @@ assert.equal(templateRequests[0].signal, signal);
 await templateService.send({ email: ' qa@example.test ', template: 'reset_password', fields: { code: '0037' }, to: 'forged@example.test', html: '<script>bad</script>' });
 assert.deepEqual(JSON.parse(templateRequests[1].data), { email: 'qa@example.test', template: 'reset_password', fields: { code: '0037' } });
 const systemHealthRoutes = readFileSync('src/App.tsx', 'utf8');
-for (const suffix of ['otp', 'push', 'payments', 'email-templates']) {
+for (const suffix of ['otp', 'push', 'payments', 'email-templates', 'crashlytics', 'crashlytics/issues/:issueId']) {
   assert.match(systemHealthRoutes, new RegExp(`<Route element={<SystemScopeGuard\\s*\\/>}>[\\s\\S]*?path="system-health/${suffix}"[\\s\\S]*?<\\/Route>`));
 }
 console.log('PASS: system navigation groups every granted destination once, isolates health pages to super admin scope, selects nested OTP routes correctly, and template delivery allowlists its payload and preserves leading-zero codes');
+
+// Money and transport contracts; no browser or UI interaction.
+const parsePaymentAmount = load('src/utils/payment-amount.ts').parsePaymentAmount;
+for (const [input, expected] of [['3500',3500],['3500.50',3500.5],['3500,50',3500.5],['0.01',0.01],['99999999.99',99999999.99]]) assert.equal(parsePaymentAmount(input),expected);
+for (const input of ['', '0', '-5', '3,500', '3,500.50', '3.500,50', '1e3', '1.001', '100000000']) assert.equal(parsePaymentAmount(input),null);
+axiosClient.defaults.adapter=async config=>{depositRequests.push(config);return {data:{data:savedDeposit},status:200,statusText:'OK',headers:{},config};};
+await manualPayments.cancel('restaurant','request/foreign','  Incorrect account  ');
+assert.equal(depositRequests.at(-1).url,'/payments/restaurant/restaurant/manual/request%2Fforeign/cancel');
+assert.deepEqual(JSON.parse(depositRequests.at(-1).data),{reason:'Incorrect account'});
+const crashRequests=[];
+axiosClient.defaults.adapter=async config=>{crashRequests.push(config);return {data:{data:{items:[],status:'created'}},status:200,statusText:'OK',headers:{},config};};
+const crashService=load('src/service/crashlytics.service.ts',{'./api/axiosClient':axiosModule}).crashlyticsService;
+const crashScope={profile:'driver',platform:'ios',projectId:'foreign',appId:'foreign'};
+await crashService.issues({...crashScope,since:'2026-12-01T00:00:00Z',until:'2026-12-10T00:00:00Z',type:'FATAL',pageToken:'cursor'},signal);
+assert.equal(crashRequests.at(-1).url,'/admin/system-health/crashlytics/issues');
+assert.equal(crashRequests.at(-1).signal,signal);
+assert.equal(crashRequests.at(-1).params.projectId,undefined);
+assert.equal(crashRequests.at(-1).params.appId,undefined);
+assert.equal(crashRequests.at(-1).params.pageToken,'cursor');
+await crashService.state('issue/foreign',crashScope,'CLOSED');
+assert.equal(crashRequests.at(-1).url,'/admin/system-health/crashlytics/issues/issue%2Fforeign/state');
+assert.deepEqual(JSON.parse(crashRequests.at(-1).data),{state:'CLOSED'});
+assert.deepEqual(crashRequests.at(-1).params,{profile:'driver',platform:'ios'});
+await crashService.addNote('issue',crashScope,'  Investigating  ');
+assert.deepEqual(JSON.parse(crashRequests.at(-1).data),{body:'Investigating'});
+await crashService.notes('issue',crashScope,signal,'next');
+assert.equal(crashRequests.at(-1).params.pageToken,'next');
+assert.equal(healthNavigation.getActiveSidebarPath(systemHealthNavigation,'/admin/system-health/crashlytics/issues/issue'),'/admin/system-health/crashlytics');
+console.log('PASS: payment amounts parse plain pesos without ambiguous thousands separators, cancellation sends only a reason, and Crashlytics scopes, cursors and mutations remain allowlisted');

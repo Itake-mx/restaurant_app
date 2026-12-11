@@ -179,8 +179,8 @@ function TemplateForm({ definition }: { definition: EmailTemplateDefinition }) {
       )}
       {result && (
         <div
-          role="status"
-          className="space-y-3 rounded-control border border-border bg-surface-muted p-4"
+          role={result.status === "failed" ? "alert" : "status"}
+          className={`space-y-3 rounded-control border p-4 ${result.status === "failed" ? "border-danger/30 bg-danger-surface text-danger" : "border-border bg-surface-muted"}`}
         >
           <p className="font-semibold">
             {t(
@@ -189,9 +189,30 @@ function TemplateForm({ definition }: { definition: EmailTemplateDefinition }) {
                 : "health.email.failed",
             )}
           </p>
-          <p className="text-sm text-text-muted">
-            {t("health.email.delivery_notice")}
+          <p className="text-sm">
+            {result.status === "accepted"
+              ? t("health.email.delivery_notice")
+              : t(
+                  `health.email.errors.${result.failure?.code ?? "EMAIL_SEND_FAILED"}`,
+                  { defaultValue: t("health.email.errors.EMAIL_SEND_FAILED") },
+                )}
           </p>
+          {result.status === "failed" && result.failure && (
+            <div className="space-y-1 break-all font-mono text-xs">
+              <p>
+                {result.failure.code}
+                {result.failure.smtpCode ? ` · ${result.failure.smtpCode}` : ""}
+                {result.failure.smtpResponseCode
+                  ? ` · SMTP ${result.failure.smtpResponseCode}`
+                  : ""}
+              </p>
+              {result.failure.requestId && (
+                <p>
+                  {t("health.email.request_id")}: {result.failure.requestId}
+                </p>
+              )}
+            </div>
+          )}
           <AnatomyButton
             type="button"
             variant="secondary"

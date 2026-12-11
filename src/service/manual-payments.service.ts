@@ -8,7 +8,10 @@ export interface ManualPaymentRequest {
   accountHolder: string;
   amount: number;
   recipientEmail: string;
-  status: "pending" | "paid";
+  status: "pending" | "paid" | "cancelled";
+  cancelledBy: string | null;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
   createdBy: string;
   paidBy: string | null;
   paidAt: string | null;
@@ -62,6 +65,13 @@ export const manualPaymentsService = {
       unknown,
       ApiResponse<{ request: ManualPaymentRequest; balance: number }>
     >(`${base(restaurantId)}/manual/${encodeURIComponent(id)}/paid`);
+    return res.data;
+  },
+  async cancel(restaurantId: string, id: string, reason: string) {
+    const res = await axiosClient.patch<unknown, ApiResponse<ManualPaymentRequest>>(
+      `${base(restaurantId)}/manual/${encodeURIComponent(id)}/cancel`,
+      { reason: reason.trim() },
+    );
     return res.data;
   },
   async contact(restaurantId: string) {

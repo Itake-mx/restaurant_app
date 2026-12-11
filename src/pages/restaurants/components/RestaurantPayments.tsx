@@ -14,6 +14,8 @@ import { statisticsService } from "../../../service/statistics.service";
 import { useErrorHandler } from "../../../hooks/use.error.handler";
 import { useToastStore } from "../../../store/toast.store";
 import { isValidEmail } from "../../../utils/validation.utils";
+import { parsePaymentAmount } from "../../../utils/payment-amount";
+import { useConfirm } from "../../../hooks/use.confirm.modal";
 import RestaurantAdminDialog from "./RestaurantAdminDialog";
 
 export default function RestaurantPayments({
@@ -30,6 +32,9 @@ export default function RestaurantPayments({
 }) {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
+  const { confirm } = useConfirm();
+  const [cancelId, setCancelId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
   const { handleError } = useErrorHandler();
   const addToast = useToastStore((state) => state.addToast);
   const [accountNumber, setAccountNumber] = useState("");
@@ -114,7 +119,20 @@ export default function RestaurantPayments({
     },
     onError: handleError,
   });
-  const busy = create.isPending || send.isPending || paid.isPending;
+  const cancel = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      manualPaymentsService.cancel(restaurant.id, id, reason),
+    onSuccess: () => {
+      setCancelId(null);
+      setCancelReason("");
+      setConfirmId(null);
+      addToast(t("restaurant_billing.cancelled_notice"), "success");
+      void refresh();
+    },
+    onError: handleError,
+  });
+  const busy =
+    create.isPending || send.isPending || paid.isPending || cancel.isPending;
   const pending = history.data?.some((request) => request.status === "pending");
   const loaded =
     !history.isPending &&
@@ -130,17 +148,22 @@ export default function RestaurantPayments({
       next.accountHolder = t("forms.required");
     if (!isValidEmail(recipientEmail.trim()))
       next.recipientEmail = t("forms.invalid_email");
-    const number = Number(amount);
-    if (
-      !amount.trim() ||
-      !Number.isFinite(number) ||
-      number <= 0 ||
-      number > due ||
-      Math.abs(number * 100 - Math.round(number * 100)) > 0.00001
-    )
-      next.amount = t("restaurant_billing.amount_error");
+    const number = parsePaymentAmount(amount);
+    if (number === null)
+      next.amount = t("restaurant_billing.amount_format_error");
+    else if (Math.round(number * 100) > Math.round(due * 100))
+      next.amount = t("restaurant_billing.amount_exceeds", {
+        amount: money(due),
+      });
     setErrors(next);
-    if (Object.keys(next).length || pending || busy || failed || !loaded)
+    if (
+      Object.keys(next).length ||
+      number === null ||
+      pending ||
+      busy ||
+      failed ||
+      !loaded
+    )
       return;
     const data = {
       accountNumber: accountNumber.trim(),
@@ -233,18 +256,37 @@ export default function RestaurantPayments({
                   onChange={(event) => setAccountHolder(event.target.value)}
                   error={errors.accountHolder}
                 />
-                <AnatomyTextField
-                  label={t("restaurant_billing.amount")}
-                  type="number"
-                  min="0.01"
-                  max={due}
-                  step="0.01"
-                  value={amount}
-                  placeholder={due.toFixed(2)}
-                  required
-                  onChange={(event) => setAmount(event.target.value)}
-                  error={errors.amount}
-                />
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <AnatomyTextField
+                    label={t("restaurant_billing.amount")}
+                    type="text"
+                    inputMode="decimal"
+                    maxLength={12}
+                    value={amount}
+                    placeholder={due.toFixed(2)}
+                    required
+                    onChange={(event) => {
+                      setAmount(event.target.value);
+                      setErrors((previous) => ({ ...previous, amount: "" }));
+                    }}
+                    error={errors.amount}
+                    helperText={t("restaurant_billing.amount_input_help")}
+                  />
+                  <output
+                    aria-live="polite"
+                    className="block rounded-control border border-border bg-surface-muted px-3 py-2 text-sm font-semibold"
+                  >
+                    {t("restaurant_billing.amount_preview")}:{" "}
+                    {parsePaymentAmount(amount) === null
+                      ? "—"
+                      : money(parsePaymentAmount(amount)!)}
+                  </output>
+                  <p className="text-xs text-text-muted sm:col-span-2">
+                    {t("restaurant_billing.amount_limit", {
+                      amount: money(due),
+                    })}
+                  </p>
+                </div>
                 <AnatomyTextField
                   label={t("restaurant_billing.recipient")}
                   type="email"
@@ -340,6 +382,19 @@ export default function RestaurantPayments({
                 <p className="break-all text-xs text-text-muted">
                   {t("restaurant_billing.reference")}: {request.id}
                 </p>
+                {request.status === "cancelled" && (
+                  <div className="rounded-control bg-surface-muted p-3 text-sm">
+                    <p>{request.cancellationReason}</p>
+                    <p className="mt-1 text-xs text-text-muted">
+                      {request.cancelledAt
+                        ? new Date(request.cancelledAt).toLocaleString(
+                            i18n.language,
+                          )
+                        : ""}{" "}
+                      · {request.cancelledBy}
+                    </p>
+                  </div>
+                )}
                 {request.status === "pending" && (
                   <div className="space-y-3">
                     {(request.emailStatus === "failed" ||
@@ -362,6 +417,63 @@ export default function RestaurantPayments({
                       >
                         {t("restaurant_billing.retry_email")}
                       </AnatomyButton>
+                    )}
+                    <AnatomyButton
+                      variant="secondary"
+                      disabled={
+                        busy ||
+                        (request.emailStatus === "sending" &&
+                          !!request.emailAttemptedAt &&
+                          history.dataUpdatedAt -
+                            new Date(request.emailAttemptedAt).getTime() <
+                            600_000)
+                      }
+                      onClick={() => {
+                        setCancelId(
+                          cancelId === request.id ? null : request.id,
+                        );
+                        setCancelReason("");
+                      }}
+                    >
+                      {t("restaurant_billing.cancel_request")}
+                    </AnatomyButton>
+                    {cancelId === request.id && (
+                      <div className="space-y-3 rounded-control border border-danger/30 p-3">
+                        <AnatomyTextField
+                          label={t("restaurant_billing.cancel_reason")}
+                          value={cancelReason}
+                          maxLength={500}
+                          onChange={(e) => setCancelReason(e.target.value)}
+                        />
+                        <p className="text-sm text-text-muted">
+                          {t("restaurant_billing.cancel_help")}
+                        </p>
+                        <AnatomyButton
+                          variant="secondary"
+                          disabled={busy || cancelReason.trim().length < 3}
+                          onClick={() =>
+                            confirm({
+                              title: t("restaurant_billing.cancel_request"),
+                              message: t("restaurant_billing.cancel_confirm", {
+                                amount: money(Number(request.amount)),
+                              }),
+                              variant: "warning",
+                              confirmText: t(
+                                "restaurant_billing.cancel_request",
+                              ),
+                              onConfirm: () =>
+                                cancel
+                                  .mutateAsync({
+                                    id: request.id,
+                                    reason: cancelReason,
+                                  })
+                                  .then(() => undefined),
+                            })
+                          }
+                        >
+                          {t("restaurant_billing.cancel_request")}
+                        </AnatomyButton>
+                      </div>
                     )}
                     <label className="flex min-h-11 cursor-pointer items-center gap-3">
                       <input

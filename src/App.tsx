@@ -54,6 +54,9 @@ const PushHealthPage = lazy(() => import('./pages/systemHealth/HealthSectionPage
 const PaymentsHealthPage = lazy(() => import('./pages/systemHealth/HealthSectionPages').then(module => ({default:module.PaymentsHealthPage})));
 const EmailTemplatesPage = lazy(() => import('./pages/systemHealth/EmailTemplatesPage'));
 
+const CrashlyticsPage = lazy(() => import('./pages/systemHealth/CrashlyticsPage'));
+const CrashlyticsDetailPage = lazy(() => import('./pages/systemHealth/CrashlyticsDetailPage'));
+
 function App() {
   return (
     <BrowserRouter>
@@ -89,6 +92,8 @@ function App() {
               <Route path="system-health/otp" element={<OtpHealthPage />} />
               <Route path="system-health/push" element={<PushHealthPage />} />
               <Route path="system-health/payments" element={<PaymentsHealthPage />} />
+              <Route path="system-health/crashlytics" element={<CrashlyticsPage />} />
+              <Route path="system-health/crashlytics/issues/:issueId" element={<CrashlyticsDetailPage />} />
               <Route path="system-health/email-templates" element={<EmailTemplatesPage />} />
               <Route path="system-health/otp/:id" element={<OtpHealthDetailPage />} />
               <Route path="help-feedback" element={<SupportPage />} />
